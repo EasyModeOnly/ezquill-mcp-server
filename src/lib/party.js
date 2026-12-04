@@ -39,6 +39,7 @@ import { deriveSheet } from '@ezquill/rpg-5e/derive';
 import { homebrewLookup } from '@ezquill/rpg-5e/homebrew';
 import { resolveFactsWith } from '@ezquill/rpg-5e/resolve-facts';
 import { readSheet, refKey } from '@ezquill/rpg-5e/sheet';
+import { sheetSummary } from '@ezquill/rpg-5e/format';
 import { call, callPaged } from './api.js';
 import { Code, ToolError } from './errors.js';
 
@@ -136,32 +137,9 @@ export function requireDerived(result) {
   throw new ToolError(code ?? Code.REQUEST_FAILED, `${message} Nothing was written.`);
 }
 
-// ---------------------------------------------------------------------------
-// The words around the numbers. FORMATS, not rules: the app's
-// components/party/sheetFormat.ts, so the summary line reads as the Party
-// card's does.
-// ---------------------------------------------------------------------------
-
-/** "life-domain" → "Life Domain", for a ref whose entry did not load. */
-const humaniseSlug = (slug) =>
-  slug
-    .split(/[-_]/)
-    .filter(Boolean)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(' ');
-
-/** A ref's display name: the entry's, else its slug made readable. */
-const refName = (ref, names) => names.get(refKey(ref)) ?? (ref.source === 'entity' ? 'Homebrew' : humaniseSlug(ref.id));
-
-/** "Dwarf · Cleric 3 (Life Domain) / Rogue 1 · Acolyte"; empty parts left out. */
-export function sheetSummary(sheet, names) {
-  const classes = sheet.classes
-    .map((c) => `${refName(c.class, names)} ${c.level}${c.subclass ? ` (${refName(c.subclass, names)})` : ''}`)
-    .join(' / ');
-  return [sheet.species && refName(sheet.species, names), classes || 'No class yet', sheet.background && refName(sheet.background, names)]
-    .filter(Boolean)
-    .join(' · ');
-}
+// The summary line is @ezquill/rpg-5e/format's sheetSummary, the one the app's
+// Party cards print (T:1050); re-exported for the tools that import it here.
+export { sheetSummary };
 
 /**
  * Names for the refs a summary prints that `derivationOnly` skips (subclass,
