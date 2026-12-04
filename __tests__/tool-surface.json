@@ -135,6 +135,24 @@
         "word"
       ]
     },
+    "lookup_rule": {
+      "params": [
+        "action",
+        "class",
+        "kind",
+        "kinds",
+        "level",
+        "limit",
+        "offset",
+        "q",
+        "slug"
+      ],
+      "actions": [
+        "get",
+        "list",
+        "search"
+      ]
+    },
     "lookup_word": {
       "params": [
         "word"
