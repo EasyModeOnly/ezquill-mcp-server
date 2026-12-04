@@ -241,7 +241,11 @@ describe('manage_outline set_encounter', () => {
       treasure: 'A silver bell',
     });
     assert.equal(sent.filter((r) => r.path.endsWith('/rules/monster/goblin-warrior')).length, 1, 'looked up once');
-    assert.equal(result.encounter.rating, null, 'no rating until the shared package lands');
+    // 4 goblin warriors (CR 1/4, 50 XP) + the Bog Hag (CR 5, 1800 XP) against
+    // the default party (nothing seated, no test party): 4 at level 1.
+    assert.equal(result.encounter.rating.difficulty, 'beyond-high');
+    assert.equal(result.encounter.rating.totalXp, 2000);
+    assert.equal(result.encounter.rating.party.source, 'default');
     assert.deepEqual(result.encounter.combatants[0], { source: 'rules', id: 'goblin-warrior', name: 'Goblin Warrior', count: 4, cr: '1/4' });
   });
 
@@ -332,8 +336,109 @@ describe('read_scene on an encounter', () => {
       { source: 'rules', id: 'goblin-warrior', name: 'Goblin Warrior', count: 4, cr: '1/4' },
     ]);
     assert.equal(result.encounter.treasure, 'A silver bell');
-    assert.equal(result.encounter.rating, null);
+    // 200 XP against the default party's budgets (low 200, moderate 300, high 400).
+    assert.deepEqual(result.encounter.rating, {
+      difficulty: 'low',
+      verdict: 'Low',
+      totalXp: 200,
+      unresolved: 0,
+      budgets: { low: 200, moderate: 300, high: 400 },
+      party: { source: 'default', description: '4 characters, level 1', measuredAgainst: 'the default party of 4 at level 1' },
+    });
+    assert.ok(!('ratingNote' in result.encounter));
     assert.equal(result.ordinal.display, 'Encounter 2');
+  });
+
+  const sheet = (...levels) => ({
+    version: 1,
+    classes: levels.map((level, i) => ({ class: { source: 'rules', id: i ? 'rogue' : 'fighter' }, level })),
+  });
+  const fight = (combatants) => ({
+    id: 'e1',
+    title: '',
+    nodeType: 'encounter',
+    metadata: { encounter: { combatants } },
+  });
+  const sceneRoutes = (node, extra) => ({
+    'GET /nodes/e1/entities': { cast: [] },
+    'GET /nodes/e1': node,
+    'GET /nodes': { nodes: [], hasMore: false },
+    ...extra,
+  });
+
+  test('measures against the seated party, and prices a homebrew monster from its entity', async () => {
+    const sent = stub(
+      sceneRoutes(
+        fight([
+          { ref: { source: 'rules', id: 'goblin-warrior' }, count: 4, name: 'Goblin Warrior', cr: '1/4' },
+          // The hint says CR 5; the GM has since made her CR 1. The entity wins.
+          { ref: { source: 'entity', id: 'm1' }, count: 1, name: 'Bog Hag', cr: '5' },
+        ]),
+        {
+          'GET /entities/m1': { id: 'm1', kind: 'monster', name: 'Bog Hag', profile: { authored: { challengeRating: '1' } } },
+          'GET /seats': {
+            items: [
+              { status: 'active', sheet: sheet(3) },
+              { status: 'active', sheet: sheet(2, 1) },
+              // Retired, and seated with no class yet: neither counts.
+              { status: 'retired', sheet: sheet(10) },
+              { status: 'active', sheet: sheet() },
+            ],
+          },
+          // A test party the seated one replaces.
+          'GET /projects/p1': { id: 'p1', metadata: { campaign: { testParty: { size: 6, level: 9 } } } },
+        }
+      )
+    );
+    const { encounter } = await run('read_scene', { projectId: 'p1', nodeId: 'e1' });
+    // 200 + 200 XP against two level 3s: low 300, moderate 450, high 800.
+    assert.equal(encounter.rating.totalXp, 400);
+    assert.deepEqual(encounter.rating.budgets, { low: 300, moderate: 450, high: 800 });
+    assert.equal(encounter.rating.difficulty, 'moderate');
+    assert.equal(encounter.rating.party.source, 'seated');
+    assert.equal(encounter.rating.party.description, '2 characters, level 3');
+    assert.ok(!sent.some((r) => r.path.includes('/rules/')), 'an SRD line is priced from its hint, not looked up');
+  });
+
+  test('uses the GM\'s test party when nobody is seated', async () => {
+    stub(
+      sceneRoutes(fight([{ ref: { source: 'rules', id: 'goblin-warrior' }, count: 4, cr: '1/4' }]), {
+        'GET /seats': { items: [] },
+        'GET /projects/p1': { id: 'p1', metadata: { campaign: { testParty: { size: 4, level: 3 } } } },
+      })
+    );
+    const { encounter } = await run('read_scene', { projectId: 'p1', nodeId: 'e1' });
+    assert.equal(encounter.rating.party.source, 'test');
+    // 200 XP is under half of the low budget (600): trivial.
+    assert.equal(encounter.rating.difficulty, 'trivial');
+  });
+
+  test('a creature with no known XP is unresolved, never zero, and the verdict says "at least"', async () => {
+    stub(
+      sceneRoutes(
+        fight([
+          { ref: { source: 'rules', id: 'goblin-warrior' }, count: 6, cr: '1/4' },
+          { ref: { source: 'entity', id: 'gone' }, count: 2, name: 'Deleted thing' },
+        ]),
+        { 'GET /entities/gone': { fail: 404 }, 'GET /seats': { items: [] } }
+      )
+    );
+    const { encounter } = await run('read_scene', { projectId: 'p1', nodeId: 'e1' });
+    assert.equal(encounter.rating.totalXp, 300);
+    assert.equal(encounter.rating.unresolved, 2);
+    assert.equal(encounter.rating.difficulty, 'moderate');
+    assert.match(encounter.rating.verdict, /at least/);
+  });
+
+  test('no party that can be read means no rating, and says so', async () => {
+    stub(
+      sceneRoutes(fight([{ ref: { source: 'rules', id: 'goblin-warrior' }, count: 1, cr: '1/4' }]), {
+        'GET /seats': { fail: 500 },
+      })
+    );
+    const { encounter } = await run('read_scene', { projectId: 'p1', nodeId: 'e1' });
+    assert.equal(encounter.rating, null);
+    assert.match(encounter.ratingNote, /not rated/);
   });
 
   test('a scene carries no encounter key', async () => {

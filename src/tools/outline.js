@@ -1,7 +1,7 @@
 import { call, callPaged } from '../lib/api.js';
 import { aimOf, alternateTitlesOf, assembleProse, sumWords, buildTree, byOrder, isBlock, ordinalOf, planLines } from '../lib/nodes.js';
 import { descriptionOf, frameFieldsOf, isFrame } from '../lib/frames.js';
-import { describeEncounter, encounterOf, isEncounter } from '../lib/encounters.js';
+import { describeEncounter, encounterOf, isEncounter, rateEncounter } from '../lib/encounters.js';
 import { isPanel, lettering, letteringRevision, letteringWithNames, panelLayout } from '../lib/panels.js';
 
 export const tools = [
@@ -54,7 +54,9 @@ export const tools = [
       'and description, kept apart from the prose). On a comic page it lists the ' +
       'panels: description, framing, box, and lettering with each speaker named. On a ' +
       'campaign encounter it returns who fights (each combatant\'s source, name, count and ' +
-      'challenge rating), the terrain and the treasure. One ' +
+      'challenge rating), the terrain, the treasure, and its difficulty for the party ' +
+      '(the seated characters, else the GM\'s test party, else the default), measured by ' +
+      'ezQuill: quote it, never work one out. One ' +
       'node at a time — to find a scene, use search_project or get_outline. Read on a ' +
       'frame or a panel, it returns that one.',
     inputSchema: {
@@ -109,6 +111,8 @@ export const tools = [
       // A comic page's panels (epic #57), the same way: pictures with their
       // lettering, never assembled into the page's own text.
       const panels = await panelsInFull(projectId, children.filter(isPanel).sort(byOrder));
+      const encounter = isEncounter(node) ? encounterOf(node) : undefined;
+      const rating = encounter ? await rateEncounter(projectId, encounter) : null;
 
       return {
         id: node.id,
@@ -160,7 +164,7 @@ export const tools = [
         ...(production ? { production } : {}),
         // A campaign encounter's structured half (ezquill epic #75), beside
         // its prose notes. Read from metadata, never from the prose.
-        ...(isEncounter(node) ? { encounter: describeEncounter(encounterOf(node)) } : {}),
+        ...(encounter ? { encounter: describeEncounter(encounter, rating) } : {}),
       };
     },
   },

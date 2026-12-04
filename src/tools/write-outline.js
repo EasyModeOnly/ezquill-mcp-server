@@ -21,7 +21,15 @@ import { refuseUnmigrated, sectionBlocks } from '../lib/sections.js';
 import { isBlock, ordinalOf } from '../lib/nodes.js';
 import { FRAME, descriptionDocument, isFrame, requireFrameHolder } from '../lib/frames.js';
 import { PANEL } from '../lib/panels.js';
-import { describeEncounter, encounterOf, isEncounter, nextEncounter, resolveCombatants, withEncounter } from '../lib/encounters.js';
+import {
+  describeEncounter,
+  encounterOf,
+  isEncounter,
+  nextEncounter,
+  rateEncounter,
+  resolveCombatants,
+  withEncounter,
+} from '../lib/encounters.js';
 
 export const tools = [
   {
@@ -586,7 +594,7 @@ async function setEncounter({ projectId, nodeId, combatants, terrain, treasure, 
   const resolved = combatants === undefined ? undefined : await resolveCombatants(projectId, combatants);
   const encounter = nextEncounter(encounterOf(node), { combatants: resolved, terrain, treasure, notes });
   const updated = await call(base, { method: 'PATCH', body: { metadata: withEncounter(node.metadata, encounter) } });
-  return { updated: summarise(updated), encounter: describeEncounter(encounter) };
+  return { updated: summarise(updated), encounter: describeEncounter(encounter, await rateEncounter(projectId, encounter)) };
 }
 
 /** Trimmed, blanks dropped: the app's withPoints rule. */
