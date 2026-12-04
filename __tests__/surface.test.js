@@ -36,6 +36,8 @@ describe('the tool surface', () => {
       'get_reader_report',
       // Story threads (ezquill epic #71): rows, the derived map, proposals.
       'list_story_threads', 'get_thread_map_data', 'list_thread_proposals',
+      // A campaign's Journal (ezquill T:994), as the DM sees it.
+      'get_journal',
     ]);
 
     for (const tool of TOOLS) {

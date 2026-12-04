@@ -85,6 +85,10 @@ export const REMOTE_SAFE = new Set([
   'manage_story_thread',
   'add_thread_touch',
   'review_thread_proposal',
+  // A campaign's Journal (ezquill T:994): GET /reveals and /players, and the
+  // reveal preview and propose routes. API calls only.
+  'get_journal',
+  'propose_reveal',
 ]);
 
 export const isRemoteSafe = (name) => REMOTE_SAFE.has(name);
