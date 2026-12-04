@@ -4,22 +4,25 @@
  */
 import { call } from '../lib/api.js';
 import { ToolError, Code } from '../lib/errors.js';
-import { resolveProfile } from '../lib/profile.js';
+import { resolveProfile, withAuthoredProfile } from '../lib/profile.js';
 import { resolveProduction, withProduction } from '../lib/production.js';
+import { STATE_FIELDS, explainWorldRefusal, readCampaignState, withCampaignState } from '../lib/worlds.js';
 
 export const tools = [
   {
     name: 'manage_entity',
     description:
       'Create or change a character, place, faction, item or research note, and the ' +
-      'relationships between them.',
+      'relationships between them. A world\'s entity needs owner or editor on the world to ' +
+      'change; set_state records what happened to any entity in THIS campaign only ' +
+      '(dead here, alive in another), with just a campaign role.',
     inputSchema: {
       type: 'object',
       properties: {
         projectId: { type: 'string' },
         action: {
           type: 'string',
-          enum: ['create', 'update', 'relate', 'unrelate', 'delete', 'restore'],
+          enum: ['create', 'update', 'relate', 'unrelate', 'delete', 'restore', 'set_state'],
         },
         entityId: { type: 'string', description: 'Required by everything except create.' },
         kind: {
@@ -71,6 +74,21 @@ export const tools = [
             'One row then serves both directions.',
         },
         relationId: { type: 'string', description: 'For unrelate.' },
+        state: {
+          type: 'object',
+          description:
+            "For set_state, in a campaign: this campaign's record of the entity. status (a " +
+            'character: alive, dead, missing, unknown; anything else: unknown, destroyed), ' +
+            'attitude (friendly, indifferent, hostile; characters and factions), whereNow (a ' +
+            'location id, or for an item a character), notes. Merged with what is recorded; ' +
+            'An empty string clears a field.',
+          properties: {
+            status: { type: 'string' },
+            attitude: { type: 'string' },
+            whereNow: { type: 'string' },
+            notes: { type: 'string' },
+          },
+        },
       },
       required: ['projectId', 'action'],
     },
@@ -79,6 +97,11 @@ export const tools = [
     async handler(args) {
       const { projectId, action } = args;
       const base = `/projects/${projectId}/entities`;
+      // A write to a WORLD's entity through a campaign needs a role on the
+      // world. On a 403 only, the entity is read to find its world and the
+      // refusal is said as that (ROLE_REQUIRED), not as a missing scope.
+      const asShared = (run) =>
+        explainWorldRefusal(run, async () => (await call(`${base}/${args.entityId}`))?.worldId, call);
 
       switch (action) {
         case 'create': {
@@ -127,14 +150,9 @@ export const tools = [
           }
           const current =
             args.profile || args.production ? await call(`${base}/${args.entityId}`) : null;
-          const profile = args.profile
-            ? {
-                ...(current?.profile ?? {}),
-                authored: { ...(current?.profile?.authored ?? {}), ...args.profile },
-              }
-            : undefined;
+          const profile = args.profile ? withAuthoredProfile(current?.profile, args.profile) : undefined;
 
-          const updated = await call(`${base}/${args.entityId}`, {
+          const updated = await asShared(() => call(`${base}/${args.entityId}`, {
             method: 'PATCH',
             body: {
               ...(args.name ? { name: args.name } : {}),
@@ -145,7 +163,7 @@ export const tools = [
                 ? { metadata: withProduction(current?.metadata, args.production) }
                 : {}),
             },
-          });
+          }));
           return { updated: summarise(updated) };
         }
 
@@ -157,14 +175,14 @@ export const tools = [
           // The path entity is always the FROM end — the handler overwrites
           // fromEntityId with it regardless of the body, so sending one would
           // be a lie that happened to work.
-          const relation = await call(`${base}/${args.entityId}/relations`, {
+          const relation = await asShared(() => call(`${base}/${args.entityId}/relations`, {
             method: 'POST',
             body: {
               toEntityId: args.toEntityId,
               kind: args.relationKind,
               ...(args.inverseKind ? { inverseKind: args.inverseKind } : {}),
             },
-          });
+          }));
           return { related: { id: relation.id, kind: relation.kind, to: args.toEntityId } };
         }
 
@@ -173,12 +191,12 @@ export const tools = [
           if (!args.relationId) {
             throw new ToolError(Code.REQUEST_FAILED, 'unrelate needs a relationId.');
           }
-          await call(`${base}/${args.entityId}/relations/${args.relationId}`, { method: 'DELETE' });
+          await asShared(() => call(`${base}/${args.entityId}/relations/${args.relationId}`, { method: 'DELETE' }));
           return { unrelated: args.relationId };
 
         case 'delete':
           requireEntity(args);
-          await call(`${base}/${args.entityId}`, { method: 'DELETE' });
+          await asShared(() => call(`${base}/${args.entityId}`, { method: 'DELETE' }));
           return {
             deleted: args.entityId,
             note: 'Soft deleted. Its links to scenes are kept so a restore is complete, but it is out of every cast while deleted.',
@@ -186,8 +204,30 @@ export const tools = [
 
         case 'restore':
           requireEntity(args);
-          await call(`${base}/${args.entityId}/restore`, { method: 'POST', body: {} });
+          await asShared(() => call(`${base}/${args.entityId}/restore`, { method: 'POST', body: {} }));
           return { restored: args.entityId };
+
+        case 'set_state': {
+          requireEntity(args);
+          const changes = args.state && typeof args.state === 'object' ? args.state : null;
+          if (!changes || !STATE_FIELDS.some((k) => k in changes)) {
+            throw new ToolError(
+              Code.REQUEST_FAILED,
+              `set_state needs a state with at least one of ${STATE_FIELDS.join(', ')}.`
+            );
+          }
+          // The record ASSIGNS: a field the PUT leaves out is cleared. So the
+          // whole record is rebuilt from the one read, and only the fields
+          // named here change (withEncounter's discipline).
+          const path = `${base}/${args.entityId}/state`;
+          const current = await call(path);
+          const saved = await call(path, { method: 'PUT', body: withCampaignState(current, changes) });
+          return {
+            entityId: args.entityId,
+            campaignState: readCampaignState(saved),
+            note: "This campaign's record only: the entity itself, and every other campaign's record, are unchanged.",
+          };
+        }
 
         default:
           throw new ToolError(Code.REQUEST_FAILED, `Unknown action: ${action}`);

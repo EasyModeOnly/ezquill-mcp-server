@@ -95,6 +95,22 @@ export const Code = {
    * reconnecting cannot help. The DM does it in ezQuill.
    */
   PROPOSE_ONLY: 'PROPOSE_ONLY',
+  /**
+   * The person's ROLE does not allow it, though the connection's scope does
+   * (ezquill T:1014): changing a world's people needs owner or editor on the
+   * WORLD, never only a campaign role; attaching or detaching a world is the
+   * campaign owner's. Not FORBIDDEN_SCOPE: re-granting the connection cannot
+   * help, only the owner can. `needs` says which ("world_editor" or
+   * "campaign_owner"), `role` what the person has.
+   */
+  ROLE_REQUIRED: 'ROLE_REQUIRED',
+  /**
+   * A detach the API refused because the campaign still uses the world's
+   * entries (its 409 `details.inUse`). Not STALE_CONTENT, which the generic
+   * 409 mapping would say: nothing changed under anyone. `inUse` names each
+   * entry and the scenes it is in; unlink those (or make campaign copies) first.
+   */
+  WORLD_IN_USE: 'WORLD_IN_USE',
   /** Anything the API refused that does not fit above. */
   REQUEST_FAILED: 'REQUEST_FAILED',
 };

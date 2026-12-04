@@ -91,10 +91,20 @@
         "projectId"
       ]
     },
+    "get_world": {
+      "params": [
+        "entityId",
+        "kind",
+        "projectId",
+        "search",
+        "worldId"
+      ]
+    },
     "list_entities": {
       "params": [
         "appearsInNode",
         "kind",
+        "owner",
         "projectId",
         "role",
         "search",
@@ -215,6 +225,7 @@
         "projectId",
         "relationId",
         "relationKind",
+        "state",
         "tags",
         "toEntityId"
       ],
@@ -223,6 +234,7 @@
         "delete",
         "relate",
         "restore",
+        "set_state",
         "unrelate",
         "update"
       ]
@@ -409,6 +421,28 @@
         "delete",
         "restore",
         "update"
+      ]
+    },
+    "manage_world": {
+      "params": [
+        "action",
+        "description",
+        "entityId",
+        "kind",
+        "name",
+        "profile",
+        "projectId",
+        "tags",
+        "worldId"
+      ],
+      "actions": [
+        "attach",
+        "create",
+        "create_entity",
+        "delete_entity",
+        "detach",
+        "restore_entity",
+        "update_entity"
       ]
     },
     "propose_reveal": {
