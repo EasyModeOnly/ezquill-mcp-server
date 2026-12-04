@@ -27,8 +27,10 @@ describe('the tool surface', () => {
     // quietly land in the read list.
     const readOnly = new Set([
       'list_projects', 'get_project', 'search_project', 'get_outline', 'read_scene',
-      'list_entities', 'get_entity', 'get_timeline', 'list_feedback',
+      'list_entities', 'get_entity', 'get_world', 'get_timeline', 'list_feedback',
       'lookup_word', 'list_word_favorites',
+      // The rules reference (ezquill T:1015): GETs only.
+      'lookup_rule',
       // Production reads. compile_prompt counts a use server-side, but changes
       // nothing a person wrote.
       'get_production', 'compile_prompt',
@@ -36,6 +38,10 @@ describe('the tool surface', () => {
       'get_reader_report',
       // Story threads (ezquill epic #71): rows, the derived map, proposals.
       'list_story_threads', 'get_thread_map_data', 'list_thread_proposals',
+      // A campaign's Journal (ezquill T:994), as the DM sees it.
+      'get_journal',
+      // A campaign's Party (ezquill E:77): seats and their derived numbers.
+      'get_party',
     ]);
 
     for (const tool of TOOLS) {
@@ -113,6 +119,11 @@ describe('instructions', () => {
     // sentence, which manage_outline's own description carries.
     // Campaigns (ezquill E:82) fit by cutting the take-upload sentence and
     // tightening the compile-fix paragraph; both tools' descriptions carry them.
+    // The rest of E:82 (rules, worlds, the Party, the Journal) fit in one
+    // rewritten campaign line, by cutting set_aim / set_alternate_titles
+    // (manage_outline's description carries them) and the numbering and
+    // real-combatant clauses (the general numbering rule and set_encounter's
+    // UNKNOWN_COMBATANT carry those).
     assert.ok(Buffer.byteLength(INSTRUCTIONS, 'utf8') < 6250);
   });
 

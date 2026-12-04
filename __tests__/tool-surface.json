@@ -43,10 +43,26 @@
         "projectId"
       ]
     },
+    "get_journal": {
+      "params": [
+        "groupBy",
+        "projectId",
+        "status",
+        "targetId",
+        "targetType"
+      ]
+    },
     "get_outline": {
       "params": [
         "parentId",
         "projectId"
+      ]
+    },
+    "get_party": {
+      "params": [
+        "projectId",
+        "scope",
+        "seatId"
       ]
     },
     "get_production": {
@@ -82,10 +98,20 @@
         "projectId"
       ]
     },
+    "get_world": {
+      "params": [
+        "entityId",
+        "kind",
+        "projectId",
+        "search",
+        "worldId"
+      ]
+    },
     "list_entities": {
       "params": [
         "appearsInNode",
         "kind",
+        "owner",
         "projectId",
         "role",
         "search",
@@ -133,6 +159,24 @@
         "pos",
         "q",
         "word"
+      ]
+    },
+    "lookup_rule": {
+      "params": [
+        "action",
+        "class",
+        "kind",
+        "kinds",
+        "level",
+        "limit",
+        "offset",
+        "q",
+        "slug"
+      ],
+      "actions": [
+        "get",
+        "list",
+        "search"
       ]
     },
     "lookup_word": {
@@ -188,6 +232,7 @@
         "projectId",
         "relationId",
         "relationKind",
+        "state",
         "tags",
         "toEntityId"
       ],
@@ -196,6 +241,7 @@
         "delete",
         "relate",
         "restore",
+        "set_state",
         "unrelate",
         "update"
       ]
@@ -268,6 +314,37 @@
         "set_numbering",
         "set_plan",
         "set_status"
+      ]
+    },
+    "manage_party": {
+      "params": [
+        "action",
+        "amount",
+        "asi",
+        "boon",
+        "changes",
+        "characterId",
+        "classSlug",
+        "copyFromSeat",
+        "description",
+        "hitPointRoll",
+        "name",
+        "projectId",
+        "seatId",
+        "sheet",
+        "status",
+        "subclassSlug"
+      ],
+      "actions": [
+        "create_character",
+        "damage",
+        "edit_sheet",
+        "heal",
+        "level_up",
+        "make_base",
+        "seat",
+        "set_status",
+        "temp_hp"
       ]
     },
     "manage_production": {
@@ -382,6 +459,45 @@
         "delete",
         "restore",
         "update"
+      ]
+    },
+    "manage_world": {
+      "params": [
+        "action",
+        "description",
+        "entityId",
+        "kind",
+        "name",
+        "profile",
+        "projectId",
+        "tags",
+        "worldId"
+      ],
+      "actions": [
+        "attach",
+        "create",
+        "create_entity",
+        "delete_entity",
+        "detach",
+        "restore_entity",
+        "update_entity"
+      ]
+    },
+    "propose_reveal": {
+      "params": [
+        "action",
+        "audience",
+        "fields",
+        "note",
+        "playerId",
+        "projectId",
+        "sessionId",
+        "targetId",
+        "targetType"
+      ],
+      "actions": [
+        "options",
+        "propose"
       ]
     },
     "read_as_first_reader": {

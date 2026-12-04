@@ -36,6 +36,12 @@ export function baseUrl() {
  * second copy to drift (ezquill epic #38). Same bearer token: the web route
  * forwards it to the API, which applies the same access rules.
  */
+/** The API's 403 codes that are not a missing scope, by what they mean here. */
+const FORBIDDEN_CODES = {
+  plan_limit: Code.PLAN_LIMIT,
+  connector_propose_only: Code.PROPOSE_ONLY,
+};
+
 export async function call(path, opts = {}) {
   // The ONE place a credential is read. Everything else — every tool, every
   // handler — stays unaware that one exists.
@@ -91,9 +97,9 @@ export async function call(path, opts = {}) {
     // call, and dropping it is how one bad key became three guesses (#434).
     const field = typeof body?.error?.field === 'string' && body.error.field ? body.error.field : undefined;
     // A plan limit is a 403 too, and must not read as a missing scope: the
-    // body's code says which (apierrors.NewPlanLimit).
-    const code =
-      response.status === 403 && body?.error?.code === 'plan_limit' ? Code.PLAN_LIMIT : codeForStatus(response.status);
+    // body's code says which (apierrors.NewPlanLimit). So is the propose-only
+    // rule on reveals (ezquill T:994), which no grant lifts either.
+    const code = response.status === 403 ? (FORBIDDEN_CODES[body?.error?.code] ?? codeForStatus(403)) : codeForStatus(response.status);
     // A throttle that outlasted the retries is said as one (RATE_LIMITED), in
     // words an agent cannot take for a fact about the project: read as "not
     // found", it sends the agent off looking for a project that exists.

@@ -88,6 +88,45 @@ export const Code = {
    * challenge rating from memory.
    */
   UNKNOWN_COMBATANT: 'UNKNOWN_COMBATANT',
+  /**
+   * A connected application may only PROPOSE a reveal (ezquill T:994,
+   * DEC:255): the API's 403 `connector_propose_only` for showing, confirming,
+   * retracting or discarding one. Not FORBIDDEN_SCOPE: no grant lifts it, and
+   * reconnecting cannot help. The DM does it in ezQuill.
+   */
+  PROPOSE_ONLY: 'PROPOSE_ONLY',
+  /**
+   * The person's ROLE does not allow it, though the connection's scope does
+   * (ezquill T:1014): changing a world's people needs owner or editor on the
+   * WORLD, never only a campaign role; attaching or detaching a world is the
+   * campaign owner's. Not FORBIDDEN_SCOPE: re-granting the connection cannot
+   * help, only the owner can. `needs` says which ("world_editor" or
+   * "campaign_owner"), `role` what the person has.
+   */
+  ROLE_REQUIRED: 'ROLE_REQUIRED',
+  /**
+   * A detach the API refused because the campaign still uses the world's
+   * entries (its 409 `details.inUse`). Not STALE_CONTENT, which the generic
+   * 409 mapping would say: nothing changed under anyone. `inUse` names each
+   * entry and the scenes it is in; unlink those (or make campaign copies) first.
+   */
+  WORLD_IN_USE: 'WORLD_IN_USE',
+  /**
+   * A seat's sheet changed since it was read (the API's 409 on
+   * `ifSheetVersion`, ezquill E:77). Its own code, never STALE_CONTENT: it is
+   * not prose, and the fix is to read the SEAT again. The detail carries the
+   * current `sheetVersion`. Never retried by the connector: the other write
+   * may have been damage or a spent slot, and replaying over it undoes it.
+   */
+  STALE_SHEET: 'STALE_SHEET',
+  /**
+   * A sheet write refused before it was sent: a field `readSheet` would not
+   * keep as given (detail.fields holds what it would read instead), a problem
+   * the package's `editProblems` / `levelUpProblems` names (detail.problems),
+   * or a rules ref that resolves to nothing (detail.unknownRefs). Nothing was
+   * written.
+   */
+  INVALID_SHEET: 'INVALID_SHEET',
   /** Anything the API refused that does not fit above. */
   REQUEST_FAILED: 'REQUEST_FAILED',
 };

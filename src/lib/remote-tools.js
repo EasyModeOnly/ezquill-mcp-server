@@ -43,6 +43,9 @@ export const REMOTE_SAFE = new Set([
   // offered at all — a delegated token may never write under /me.
   'lookup_word',
   'list_word_favorites',
+  // The rules reference (ezquill T:1015): GETs under /rules, reference data
+  // the same for every caller. API calls only.
+  'lookup_rule',
   // Production reads (ezquill epic #38). These call the WEB APP's routes, not
   // the API — the prompt compiler and the production summaries are its
   // TypeScript — with the caller's own token, which the route forwards to the
@@ -67,6 +70,10 @@ export const REMOTE_SAFE = new Set([
   'manage_comic',
   'manage_entity',
   'manage_cast',
+  // Worlds (ezquill E:76, T:1014): the API's /worlds and /projects/{id}/worlds
+  // routes, with the caller's own token. API calls only.
+  'get_world',
+  'manage_world',
   'manage_timeline',
   'manage_feedback',
   // Takes, stills, cues, cuts and production status: API writes (plus one
@@ -85,6 +92,14 @@ export const REMOTE_SAFE = new Set([
   'manage_story_thread',
   'add_thread_touch',
   'review_thread_proposal',
+  // A campaign's Journal (ezquill T:994): GET /reveals and /players, and the
+  // reveal preview and propose routes. API calls only.
+  'get_journal',
+  'propose_reveal',
+  // A campaign's Party (ezquill E:77, T:1016): the seats, worlds, /me/library
+  // and rules routes, with the caller's own token. API calls only.
+  'get_party',
+  'manage_party',
 ]);
 
 export const isRemoteSafe = (name) => REMOTE_SAFE.has(name);
