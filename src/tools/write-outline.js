@@ -21,6 +21,7 @@ import { refuseUnmigrated, sectionBlocks } from '../lib/sections.js';
 import { isBlock, ordinalOf } from '../lib/nodes.js';
 import { FRAME, descriptionDocument, isFrame, requireFrameHolder } from '../lib/frames.js';
 import { PANEL } from '../lib/panels.js';
+import { describeEncounter, encounterOf, isEncounter, nextEncounter, resolveCombatants, withEncounter } from '../lib/encounters.js';
 
 export const tools = [
   {
@@ -40,14 +41,16 @@ export const tools = [
       'of the count. Storyboard frames are added and filled with manage_storyboard, ' +
       'and a comic\'s panels with manage_comic; move and delete either here like any ' +
       'other node. A frame added or moved here goes where add_frames puts one: under a ' +
-      'scene, or a chapter written with no scenes.',
+      'scene, or a chapter written with no scenes. In a campaign, set_encounter sets who ' +
+      'fights in an encounter node (SRD monsters by slug, the campaign\'s own monsters by ' +
+      'id), its terrain and its treasure.',
     inputSchema: {
       type: 'object',
       properties: {
         projectId: { type: 'string' },
         action: {
           type: 'string',
-          enum: ['add', 'add_lines', 'rename', 'move', 'set_status', 'set_plan', 'set_aim', 'set_alternate_titles', 'set_numbering', 'delete', 'restore'],
+          enum: ['add', 'add_lines', 'rename', 'move', 'set_status', 'set_plan', 'set_aim', 'set_alternate_titles', 'set_numbering', 'set_encounter', 'delete', 'restore'],
         },
         nodeId: {
           type: 'string',
@@ -168,6 +171,27 @@ export const tools = [
             'replacing any already there. Read get_outline first and include the ones to ' +
             'keep. An empty array clears them. The current title is never listed.',
         },
+        combatants: {
+          type: 'array',
+          description:
+            'For set_encounter: the COMPLETE list of who fights, replacing the list already ' +
+            'there (read_scene first and include the ones to keep; an empty array clears it). ' +
+            'Each is an SRD monster by its rules slug ({ monster: "goblin-warrior", count: 4 }) ' +
+            'or one of the campaign\'s own monsters ({ entityId, count }). Each is checked and ' +
+            'takes its name and challenge rating from what it resolves to; a creature that ' +
+            'does not exist is refused. Omit to leave the combatants as they are.',
+          items: {
+            type: 'object',
+            properties: {
+              monster: { type: 'string' },
+              entityId: { type: 'string' },
+              count: { type: 'integer', minimum: 1 },
+            },
+          },
+        },
+        terrain: { type: 'string', description: 'For set_encounter. Omit to keep; an empty string clears.' },
+        treasure: { type: 'string', description: 'For set_encounter. Omit to keep; an empty string clears.' },
+        notes: { type: 'string', description: 'For set_encounter: short GM notes on the fight. Omit to keep; an empty string clears.' },
         parentId: { type: 'string', description: 'For move. Omit to move to the top level.' },
         order: {
           type: 'number',
@@ -383,6 +407,10 @@ export const tools = [
           requireNode(args);
           return setNumbering(args);
 
+        case 'set_encounter':
+          requireNode(args);
+          return setEncounter(args);
+
         case 'delete':
           requireNode(args);
           // Soft, and it takes the whole subtree with it — restorable as one
@@ -529,6 +557,36 @@ async function setNumbering({ projectId, nodeId, pin, splitFromPrevious, exclude
     // not return. Say so rather than let a stale outline be trusted.
     note: 'Numbers after this node may have changed too. Call get_outline to see them.',
   };
+}
+
+/**
+ * Set an encounter's combatants, terrain, treasure or notes
+ * (`metadata.encounter`, the app's EncounterData). Only on an encounter node:
+ * the key on a scene is one nothing reads. Every combatant is resolved before
+ * anything is written, and the metadata is rebuilt from the row as read,
+ * because `nodes.metadata` ASSIGNS.
+ */
+async function setEncounter({ projectId, nodeId, combatants, terrain, treasure, notes }) {
+  if ([combatants, terrain, treasure, notes].every((v) => v === undefined)) {
+    throw new ToolError(
+      Code.REQUEST_FAILED,
+      'set_encounter needs at least one of combatants, terrain, treasure or notes.'
+    );
+  }
+  const base = `/projects/${projectId}/nodes/${nodeId}`;
+  const node = await call(base);
+  if (!isEncounter(node)) {
+    throw new ToolError(
+      Code.REQUEST_FAILED,
+      `That node is a ${node.nodeType}, not an encounter. Add one under the scene or session ` +
+        'with manage_outline add (nodeType "encounter"), then set it.',
+      { nodeType: node.nodeType }
+    );
+  }
+  const resolved = combatants === undefined ? undefined : await resolveCombatants(projectId, combatants);
+  const encounter = nextEncounter(encounterOf(node), { combatants: resolved, terrain, treasure, notes });
+  const updated = await call(base, { method: 'PATCH', body: { metadata: withEncounter(node.metadata, encounter) } });
+  return { updated: summarise(updated), encounter: describeEncounter(encounter) };
 }
 
 /** Trimmed, blanks dropped: the app's withPoints rule. */

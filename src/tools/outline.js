@@ -1,6 +1,7 @@
 import { call, callPaged } from '../lib/api.js';
 import { aimOf, alternateTitlesOf, assembleProse, sumWords, buildTree, byOrder, isBlock, ordinalOf, planLines } from '../lib/nodes.js';
 import { descriptionOf, frameFieldsOf, isFrame } from '../lib/frames.js';
+import { describeEncounter, encounterOf, isEncounter } from '../lib/encounters.js';
 import { isPanel, lettering, letteringRevision, letteringWithNames, panelLayout } from '../lib/panels.js';
 
 export const tools = [
@@ -51,7 +52,9 @@ export const tools = [
       'Read one scene: its prose, its outline plan, which characters and places ' +
       'appear in it, and its storyboard frames (each frame\'s ordinal, framing, line ' +
       'and description, kept apart from the prose). On a comic page it lists the ' +
-      'panels: description, framing, box, and lettering with each speaker named. One ' +
+      'panels: description, framing, box, and lettering with each speaker named. On a ' +
+      'campaign encounter it returns who fights (each combatant\'s source, name, count and ' +
+      'challenge rating), the terrain and the treasure. One ' +
       'node at a time — to find a scene, use search_project or get_outline. Read on a ' +
       'frame or a panel, it returns that one.',
     inputSchema: {
@@ -155,6 +158,9 @@ export const tools = [
           : {}),
         ...(panels.length > 0 ? { panels } : {}),
         ...(production ? { production } : {}),
+        // A campaign encounter's structured half (ezquill epic #75), beside
+        // its prose notes. Read from metadata, never from the prose.
+        ...(isEncounter(node) ? { encounter: describeEncounter(encounterOf(node)) } : {}),
       };
     },
   },
