@@ -119,6 +119,11 @@ describe('instructions', () => {
     // sentence, which manage_outline's own description carries.
     // Campaigns (ezquill E:82) fit by cutting the take-upload sentence and
     // tightening the compile-fix paragraph; both tools' descriptions carry them.
+    // The rest of E:82 (rules, worlds, the Party, the Journal) fit in one
+    // rewritten campaign line, by cutting set_aim / set_alternate_titles
+    // (manage_outline's description carries them) and the numbering and
+    // real-combatant clauses (the general numbering rule and set_encounter's
+    // UNKNOWN_COMBATANT carry those).
     assert.ok(Buffer.byteLength(INSTRUCTIONS, 'utf8') < 6250);
   });
 
