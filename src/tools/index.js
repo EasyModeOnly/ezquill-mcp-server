@@ -8,6 +8,7 @@ import { tools as projects } from './projects.js';
 import { tools as search } from './search.js';
 import { tools as outline } from './outline.js';
 import { tools as storyWorld } from './story-world.js';
+import { tools as worlds } from './worlds.js';
 import { tools as timeline } from './timeline.js';
 import { tools as production } from './production.js';
 import { tools as feedback } from './feedback.js';
@@ -20,6 +21,7 @@ import { tools as writeDraft } from './write-draft.js';
 import { tools as writeStoryboard } from './write-storyboard.js';
 import { tools as writeComic } from './write-comic.js';
 import { tools as writeStoryWorld } from './write-story-world.js';
+import { tools as writeWorlds } from './write-worlds.js';
 import { tools as writeTimeline } from './write-timeline.js';
 import { tools as writeProduction } from './write-production.js';
 import { tools as writeFeedback } from './write-feedback.js';
@@ -32,6 +34,9 @@ export const TOOLS = [
   ...search,
   ...outline,
   ...storyWorld,
+  // Worlds (ezquill E:76): settings campaigns share, beside the story world
+  // they feed into.
+  ...worlds,
   ...timeline,
   // A shortform show's production: what was made from the shots, and the
   // prompt for the next one (ezquill epic #38).
@@ -60,6 +65,7 @@ export const TOOLS = [
   // they are built on.
   ...writeComic,
   ...writeStoryWorld,
+  ...writeWorlds,
   ...writeTimeline,
   ...writeProduction,
   ...writeFeedback,

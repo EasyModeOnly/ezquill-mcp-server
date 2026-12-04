@@ -67,6 +67,10 @@ export const REMOTE_SAFE = new Set([
   'manage_comic',
   'manage_entity',
   'manage_cast',
+  // Worlds (ezquill E:76, T:1014): the API's /worlds and /projects/{id}/worlds
+  // routes, with the caller's own token. API calls only.
+  'get_world',
+  'manage_world',
   'manage_timeline',
   'manage_feedback',
   // Takes, stills, cues, cuts and production status: API writes (plus one

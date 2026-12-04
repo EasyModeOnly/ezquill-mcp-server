@@ -55,3 +55,22 @@ export function resolveProfile(profile) {
 
   return resolved;
 }
+
+/**
+ * The whole `profile` to PATCH when a caller changes some authored fields.
+ *
+ * The API REPLACES `profile` on update (a project's entity and a world's
+ * alike), so a body naming only the new keys would erase both layers. This
+ * rebuilds the blob from the row that was read: the engine's keys at the top
+ * level as they were, the writer's under `authored`, with `changes` layered
+ * onto the authored half.
+ *
+ * @param {unknown} current the profile as read
+ * @param {Record<string, unknown>} changes
+ */
+export function withAuthoredProfile(current, changes) {
+  const base = current && typeof current === 'object' && !Array.isArray(current) ? current : {};
+  const authored =
+    base.authored && typeof base.authored === 'object' && !Array.isArray(base.authored) ? base.authored : {};
+  return { ...base, authored: { ...authored, ...changes } };
+}

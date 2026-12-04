@@ -2,6 +2,7 @@ import { call, callPaged } from '../lib/api.js';
 import { resolveProfile } from '../lib/profile.js';
 import { resolveProduction } from '../lib/production.js';
 import { readEntityTemplates } from '../lib/entity-templates.js';
+import { ownership, readCampaignState } from '../lib/worlds.js';
 
 export const tools = [
   {
@@ -9,7 +10,9 @@ export const tools = [
     description:
       "The project's story world: characters, locations, factions, items, and research " +
       'notes. Filter by kind, by tag, or by which scene they appear in. Also reports ' +
-      '`templates`: kinds and fields this project defines beyond the built-in ones.',
+      '`templates`: kinds and fields this project defines beyond the built-in ones. In a ' +
+      'campaign with a world attached, `owner` says whose each is ("world" or the campaign\'s ' +
+      'own "project"), and `campaignState` what this campaign recorded about it.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -30,12 +33,17 @@ export const tools = [
             'Used with appearsInNode: pov, present, setting, mentioned, cited. ' +
             'Together these answer "who is the POV of this scene".',
         },
+        owner: {
+          type: 'string',
+          enum: ['project', 'series', 'world'],
+          description: 'Only the project\'s own, its series\', or its attached worlds\' entities.',
+        },
       },
       required: ['projectId'],
     },
     annotations: { readOnlyHint: true },
 
-    async handler({ projectId, kind, tag, search, appearsInNode, role }) {
+    async handler({ projectId, kind, tag, search, appearsInNode, role, owner }) {
       const [entities, project] = await Promise.all([
         callPaged(`/projects/${projectId}/entities`, 'entities', {
           kind,
@@ -43,6 +51,7 @@ export const tools = [
           search,
           appearsInNode,
           role,
+          owner,
           limit: 1000,
         }),
         // The templates are a nicety on a listing: a failure to read the
@@ -50,18 +59,28 @@ export const tools = [
         call(`/projects/${projectId}`).catch(() => null),
       ]);
       const templates = readEntityTemplates(project?.metadata);
+      // Whose each entity is, said only where it can differ: a campaign with
+      // a world's (or a seated player's) entities in its list. A novel's list
+      // reads as it always did.
+      const mixed = entities.some((e) => e.worldId);
+      const attached = mixed ? await attachedWorlds(projectId) : null;
 
       return {
         ...(Object.keys(templates).length > 0 ? { templates } : {}),
-        entities: entities.map((e) => ({
-          id: e.id,
-          name: e.name,
-          kind: e.kind,
-          description: e.description || undefined,
-          tags: e.tags ?? [],
-          appearanceCount: e.appearanceCount ?? 0,
-          relationCount: e.relationCount ?? 0,
-        })),
+        entities: entities.map((e) => {
+          const state = readCampaignState(e.campaignState);
+          return {
+            id: e.id,
+            name: e.name,
+            kind: e.kind,
+            ...(mixed ? ownership(e, attached) : {}),
+            description: e.description || undefined,
+            tags: e.tags ?? [],
+            appearanceCount: e.appearanceCount ?? 0,
+            relationCount: e.relationCount ?? 0,
+            ...(state ? { campaignState: state } : {}),
+          };
+        }),
       };
     },
   },
@@ -70,7 +89,8 @@ export const tools = [
     name: 'get_entity',
     description:
       'One character, place or note in full: its profile, who and what it is connected ' +
-      'to, and every scene it appears in.',
+      'to, and every scene it appears in. A world\'s entity says so (`owner: "world"`, and ' +
+      'whether you can edit it); `campaignState` is this campaign\'s own record of it.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -102,11 +122,24 @@ export const tools = [
       const production = resolveProduction(entity.metadata);
       const profile = resolveProfile(entity.profile);
       const warnings = shadowedProductionKeys(profile, production, template?.productionFields ?? []);
+      // A world's entity is read here and changed only by the world's people
+      // (manage_world), so say whose it is and whether this caller may.
+      let world = {};
+      if (entity.worldId) {
+        const worlds = await call(`/projects/${projectId}/worlds`).catch(() => null);
+        const attached = worlds ? new Set(worlds.worlds?.map((w) => w.id)) : null;
+        world = ownership(entity, attached);
+        const role = worlds?.worlds?.find((w) => w.id === entity.worldId)?.role;
+        if (world.owner === 'world' && role) world.canEdit = role === 'owner' || role === 'editor';
+      }
+      const state = readCampaignState(entity.campaignState);
 
       return {
         id: entity.id,
         name: entity.name,
         kind: entity.kind,
+        ...world,
+        ...(state ? { campaignState: state } : {}),
         description: entity.description || undefined,
         tags: entity.tags ?? [],
         // Resolved, so a caller cannot read the imported value over the
@@ -150,6 +183,12 @@ export const tools = [
     },
   },
 ];
+
+/** The ids of the worlds a project attaches, or null when they cannot be read. */
+async function attachedWorlds(projectId) {
+  const out = await call(`/projects/${projectId}/worlds`).catch(() => null);
+  return out ? new Set((out.worlds ?? []).map((w) => w.id)) : null;
+}
 
 /** An entity's rules as stored on its bible. */
 function readRules(metadata) {
