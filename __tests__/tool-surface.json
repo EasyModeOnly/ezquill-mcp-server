@@ -58,6 +58,13 @@
         "projectId"
       ]
     },
+    "get_party": {
+      "params": [
+        "projectId",
+        "scope",
+        "seatId"
+      ]
+    },
     "get_production": {
       "params": [
         "nodeId",
@@ -307,6 +314,37 @@
         "set_numbering",
         "set_plan",
         "set_status"
+      ]
+    },
+    "manage_party": {
+      "params": [
+        "action",
+        "amount",
+        "asi",
+        "boon",
+        "changes",
+        "characterId",
+        "classSlug",
+        "copyFromSeat",
+        "description",
+        "hitPointRoll",
+        "name",
+        "projectId",
+        "seatId",
+        "sheet",
+        "status",
+        "subclassSlug"
+      ],
+      "actions": [
+        "create_character",
+        "damage",
+        "edit_sheet",
+        "heal",
+        "level_up",
+        "make_base",
+        "seat",
+        "set_status",
+        "temp_hp"
       ]
     },
     "manage_production": {

@@ -40,6 +40,8 @@ describe('the tool surface', () => {
       'list_story_threads', 'get_thread_map_data', 'list_thread_proposals',
       // A campaign's Journal (ezquill T:994), as the DM sees it.
       'get_journal',
+      // A campaign's Party (ezquill E:77): seats and their derived numbers.
+      'get_party',
     ]);
 
     for (const tool of TOOLS) {

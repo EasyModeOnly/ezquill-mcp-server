@@ -96,6 +96,10 @@ export const REMOTE_SAFE = new Set([
   // reveal preview and propose routes. API calls only.
   'get_journal',
   'propose_reveal',
+  // A campaign's Party (ezquill E:77, T:1016): the seats, worlds, /me/library
+  // and rules routes, with the caller's own token. API calls only.
+  'get_party',
+  'manage_party',
 ]);
 
 export const isRemoteSafe = (name) => REMOTE_SAFE.has(name);

@@ -42,6 +42,7 @@ import { homebrewChallengeRating } from '@ezquill/rpg-5e/homebrew';
 import { campaignPartyOf, describeParty, partyLevelsOf, partyPhrase, ratingVerdict, seatedPartyOf } from '@ezquill/rpg-5e/party';
 import { readSheet } from '@ezquill/rpg-5e/sheet';
 import { call } from './api.js';
+import { sheetLevel } from './party.js';
 import { Code, ToolError } from './errors.js';
 
 export const ENCOUNTER = 'encounter';
@@ -170,7 +171,7 @@ export async function rateEncounter(projectId, encounter) {
   // A seat with no class yet has no level and is left out (seatedPartyOf).
   const levels = (Array.isArray(seats?.items) ? seats.items : [])
     .filter((seat) => seat?.status === 'active')
-    .map((seat) => readSheet(seat.sheet).classes.reduce((n, c) => n + c.level, 0));
+    .map((seat) => sheetLevel(readSheet(seat.sheet)));
   const party = seatedPartyOf(levels, campaignPartyOf(project?.metadata));
 
   const byId = new Map(monsters.filter(Boolean).map((m) => [m.id, m]));

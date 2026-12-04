@@ -111,6 +111,22 @@ export const Code = {
    * entry and the scenes it is in; unlink those (or make campaign copies) first.
    */
   WORLD_IN_USE: 'WORLD_IN_USE',
+  /**
+   * A seat's sheet changed since it was read (the API's 409 on
+   * `ifSheetVersion`, ezquill E:77). Its own code, never STALE_CONTENT: it is
+   * not prose, and the fix is to read the SEAT again. The detail carries the
+   * current `sheetVersion`. Never retried by the connector: the other write
+   * may have been damage or a spent slot, and replaying over it undoes it.
+   */
+  STALE_SHEET: 'STALE_SHEET',
+  /**
+   * A sheet write refused before it was sent: a field `readSheet` would not
+   * keep as given (detail.fields holds what it would read instead), a problem
+   * the package's `editProblems` / `levelUpProblems` names (detail.problems),
+   * or a rules ref that resolves to nothing (detail.unknownRefs). Nothing was
+   * written.
+   */
+  INVALID_SHEET: 'INVALID_SHEET',
   /** Anything the API refused that does not fit above. */
   REQUEST_FAILED: 'REQUEST_FAILED',
 };
