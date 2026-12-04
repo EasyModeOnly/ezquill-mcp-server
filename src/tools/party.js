@@ -88,7 +88,7 @@ export const tools = [
     description:
       'A 5e-compatible campaign\'s Party, read as its game master. scope "party" (default): each seated ' +
       'character, active seats first, with name, status, summary line, sheetVersion and `numbers` — AC, ' +
-      'hit points (current, max, temp), passive Perception and `unresolved` refs — derived exactly as ' +
+      'hit points (current, max, temp), passive Perception and `unresolved` (what could not be looked up, in words) — derived exactly as ' +
       'the sheet page derives them. `numbers` is null with `numbersUnavailable` when the rules could not ' +
       'be read: never work a number out yourself. scope "seat" (seatId): the whole sheet — the stored ' +
       'choices, every ref\'s name, and `derived`, where every number carries `parts` that sum to it. ' +

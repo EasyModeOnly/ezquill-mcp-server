@@ -39,7 +39,7 @@ import { deriveSheet } from '@ezquill/rpg-5e/derive';
 import { homebrewLookup } from '@ezquill/rpg-5e/homebrew';
 import { resolveFactsWith } from '@ezquill/rpg-5e/resolve-facts';
 import { readSheet, refKey } from '@ezquill/rpg-5e/sheet';
-import { sheetSummary } from '@ezquill/rpg-5e/format';
+import { describeUnresolved, sheetSummary } from '@ezquill/rpg-5e/format';
 import { call, callPaged } from './api.js';
 import { Code, ToolError } from './errors.js';
 
@@ -169,8 +169,16 @@ export const headlineNumbers = (derived) => ({
   armorClass: derived.armorClass.value,
   hitPoints: { ...derived.hitPoints },
   passivePerception: derived.passivePerception,
-  unresolved: [...derived.unresolved],
+  unresolved: unresolvedInWords(derived.unresolved),
 });
+
+/**
+ * What the derivation could not look up, the way the sheet page says it:
+ * "“Mithral Plate” (an item)", not "item rules:equipment/mithral-plate".
+ * The raw form is an internal key a reader, or an agent quoting it, should
+ * never see.
+ */
+export const unresolvedInWords = (entries) => entries.map(describeUnresolved);
 
 /** What a seat's numbers are, or why there are none. */
 export function numbersOf(result) {
@@ -213,7 +221,7 @@ export function fullSheet(seat, sheet, result) {
     // Display names of every ref that resolved, by refKey ("rules:cleric").
     names: Object.fromEntries(result.names),
     ...(result.derived
-      ? { derived: result.derived }
+      ? { derived: { ...result.derived, unresolved: unresolvedInWords(result.derived.unresolved) } }
       : { derived: null, numbersUnavailable: numbersOf(result).numbersUnavailable, numbersNote: numbersOf(result).numbersNote }),
   };
 }
