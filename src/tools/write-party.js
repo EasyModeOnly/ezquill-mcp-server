@@ -66,14 +66,33 @@ function need(args, ...keys) {
 }
 
 /**
- * The keys of `given` that `readSheet` would not keep exactly as given, each
- * with what it would read instead (null for a key it drops). Empty means the
- * sheet passes `readSheet` unchanged.
+ * Whether `readSheet` kept everything the caller GAVE: every value given comes
+ * back equal, every array the same length, every object key given still there.
+ * What it ADDS is fine: a class entry the caller wrote without
+ * `hitPointRolls` reads back with `[]`, which is the reader filling in its
+ * default (the fixed value), not changing a choice. Only something dropped or
+ * altered refuses.
+ */
+function keptAsGiven(given, read) {
+  if (given === undefined) return true;
+  if (Array.isArray(given)) {
+    return Array.isArray(read) && read.length === given.length && given.every((g, i) => keptAsGiven(g, read[i]));
+  }
+  if (isRecord(given)) {
+    return isRecord(read) && Object.keys(given).every((k) => keptAsGiven(given[k], read[k]));
+  }
+  return isDeepStrictEqual(given, read);
+}
+
+/**
+ * The keys of `given` that `readSheet` would not keep as given (keptAsGiven),
+ * each with what it would read instead (null for a key it drops). Empty means
+ * the sheet passes `readSheet` with every choice intact.
  */
 function fieldsReadSheetChanges(given, read, keys) {
   const fields = {};
   for (const key of keys) {
-    if (!isDeepStrictEqual(given[key], read[key])) fields[key] = read[key] === undefined ? null : read[key];
+    if (!keptAsGiven(given[key], read[key])) fields[key] = read[key] === undefined ? null : read[key];
   }
   return fields;
 }

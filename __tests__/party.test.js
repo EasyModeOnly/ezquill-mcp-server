@@ -464,16 +464,33 @@ describe('manage_party — characters and seats', () => {
       run('manage_party', {
         action: 'create_character',
         name: 'Maren',
-        sheet: { classes: [{ class: { source: 'rules', id: 'fighter' }, level: 1 }], armorClass: 18 },
+        // 2.5 reads as 2: a choice altered. armorClass is derived, never stored.
+        sheet: { classes: [{ class: { source: 'rules', id: 'fighter' }, level: 2.5 }], armorClass: 18 },
       }),
       (err) => {
         assert.equal(err.code, Code.INVALID_SHEET);
-        assert.deepEqual(err.detail.fields.classes, [{ class: { source: 'rules', id: 'fighter' }, level: 1, hitPointRolls: [] }]);
+        assert.deepEqual(err.detail.fields.classes, [{ class: { source: 'rules', id: 'fighter' }, level: 2, hitPointRolls: [] }]);
         assert.equal(err.detail.fields.armorClass, null);
         return true;
       }
     );
     assert.ok(!sent.some((r) => r.method === 'POST'));
+  });
+
+  test('create_character takes what the reader only fills in: a class with no hitPointRolls is the fixed value', async () => {
+    // Found by the live run (E:82): the reader adds `hitPointRolls: []`, which
+    // the first version read as a change and refused every class it was given.
+    const sent = stub({
+      'GET /me/library': { id: 'lib1' },
+      'POST /worlds/lib1/entities': (body) => ({ id: 'c9', ...body }),
+      ...rulesRoutes(),
+    });
+    const { futureKey, ...given } = marenSheet();
+    void futureKey;
+    const classes = given.classes.map(({ hitPointRolls, ...c }) => (void hitPointRolls, c));
+    await run('manage_party', { action: 'create_character', name: 'Maren', sheet: { ...given, classes } });
+    const post = sent.find((r) => r.method === 'POST');
+    assert.deepEqual(post.body.metadata.baseSheet.classes, classes.map((c) => ({ ...c, hitPointRolls: [] })));
   });
 
   test('create_character refuses an invented class', async () => {
