@@ -43,6 +43,9 @@ export const REMOTE_SAFE = new Set([
   // offered at all — a delegated token may never write under /me.
   'lookup_word',
   'list_word_favorites',
+  // The rules reference (ezquill T:1015): GETs under /rules, reference data
+  // the same for every caller. API calls only.
+  'lookup_rule',
   // Production reads (ezquill epic #38). These call the WEB APP's routes, not
   // the API — the prompt compiler and the production summaries are its
   // TypeScript — with the caller's own token, which the route forwards to the

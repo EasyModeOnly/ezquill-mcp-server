@@ -14,6 +14,7 @@ import { tools as feedback } from './feedback.js';
 import { tools as reader } from './reader.js';
 import { tools as storyThreads } from './story-threads.js';
 import { tools as dictionary } from './dictionary.js';
+import { tools as rules } from './rules.js';
 import { tools as writeProjects } from './write-projects.js';
 import { tools as writeOutline } from './write-outline.js';
 import { tools as writeDraft } from './write-draft.js';
@@ -46,6 +47,9 @@ export const TOOLS = [
   // Last among the reads: the dictionary is reference, not the manuscript —
   // something an agent reaches for mid-draft, not where it starts.
   ...dictionary,
+  // The 5e-compatible rules reference (ezquill T:1015): reference too, the
+  // dictionary's counterpart for a GM's rules question.
+  ...rules,
   // Writes after reads, because that is the order the work happens in: an
   // agent that changes a manuscript it has not read is the thing this surface
   // is shaped to discourage.
