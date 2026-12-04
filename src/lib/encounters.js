@@ -25,13 +25,22 @@
  * resolves to supplies the `name` and `cr` hints. The caller never states a
  * challenge rating, so no CR table lives in the connector.
  *
- * # No rating here, yet
+ * # The rating is derived at read time, from the shared rules package
  *
- * The difficulty is derived from the XP tables and the party
- * (`assessEncounter`), which this connector will take from the shared
- * `@ezquill/rpg-5e` package (ezquill DEC:272, T:1047) rather than copy.
- * Until then a read says that it carries no rating, rather than inventing one.
+ * The difficulty is never stored: it depends on the party, which changes
+ * whenever somebody joins, leaves or levels up. `rateEncounter` measures it
+ * the way the app's Encounter tab does, with the same code: `@ezquill/rpg-5e`
+ * (ezquill DEC:272), pinned at an exact version so the connector and the app
+ * cannot disagree about the XP tables.
  */
+import {
+  assessEncounter,
+  normaliseEncounter as normaliseForRating,
+  xpForChallengeRating,
+} from '@ezquill/rpg-5e/encounter';
+import { homebrewChallengeRating } from '@ezquill/rpg-5e/homebrew';
+import { campaignPartyOf, describeParty, partyLevelsOf, partyPhrase, ratingVerdict, seatedPartyOf } from '@ezquill/rpg-5e/party';
+import { readSheet } from '@ezquill/rpg-5e/sheet';
 import { call } from './api.js';
 import { Code, ToolError } from './errors.js';
 
@@ -97,9 +106,10 @@ export function formatChallengeRating(value) {
 
 /**
  * An encounter as a tool returns it: each combatant with where it comes from,
- * flat, so an agent does not have to unpack refs.
+ * flat, so an agent does not have to unpack refs, and the rating
+ * `rateEncounter` derived (null when the party could not be read).
  */
-export function describeEncounter(encounter) {
+export function describeEncounter(encounter, rating = null) {
   return {
     combatants: encounter.combatants.map((c) => ({
       source: c.ref.source,
@@ -110,10 +120,83 @@ export function describeEncounter(encounter) {
       ...(c.cr ? { cr: c.cr } : {}),
     })),
     ...Object.fromEntries(TEXT_FIELDS.filter((k) => encounter[k] !== undefined).map((k) => [k, encounter[k]])),
-    rating: null,
-    ratingNote:
-      'Not rated here yet. The difficulty for the party is on the Encounter tab in ezQuill. ' +
-      'Do not work it out from memory.',
+    rating,
+    ...(rating
+      ? {}
+      : {
+          ratingNote:
+            'The party could not be read, so this encounter is not rated. Do not work the ' +
+            'difficulty out from memory; it is on the Encounter tab in ezQuill.',
+        }),
+  };
+}
+
+/**
+ * The encounter's difficulty, measured against the campaign's party: the
+ * characters seated (active seats, at their sheets' levels), else the GM's
+ * test party, else the default party, and the result says which.
+ *
+ * A homebrew monster is priced from its entity as it is NOW (the stored `cr`
+ * is only a hint, and a GM who edits the monster changes the fight); an SRD
+ * monster from the hint written when it was resolved. A creature with
+ * neither is counted in `unresolved`, never as 0 XP, and the verdict then
+ * reads "at least".
+ *
+ * Returns null when the party cannot be read, rather than a rating against a
+ * party that may not be the real one.
+ */
+export async function rateEncounter(projectId, encounter) {
+  const pid = encodeURIComponent(projectId);
+  const homebrewIds = [
+    ...new Set(encounter.combatants.filter((c) => c.ref.source === 'entity').map((c) => c.ref.id)),
+  ];
+  let project;
+  let seats;
+  let monsters;
+  try {
+    [project, seats, monsters] = await Promise.all([
+      call(`/projects/${pid}`),
+      call(`/projects/${pid}/seats`),
+      // One missing monster leaves its line on the hint; it does not sink
+      // the whole rating.
+      Promise.all(
+        homebrewIds.map((id) => call(`/projects/${pid}/entities/${encodeURIComponent(id)}`).catch(() => null))
+      ),
+    ]);
+  } catch {
+    return null;
+  }
+
+  // A seat with no class yet has no level and is left out (seatedPartyOf).
+  const levels = (Array.isArray(seats?.items) ? seats.items : [])
+    .filter((seat) => seat?.status === 'active')
+    .map((seat) => readSheet(seat.sheet).classes.reduce((n, c) => n + c.level, 0));
+  const party = seatedPartyOf(levels, campaignPartyOf(project?.metadata));
+
+  const byId = new Map(monsters.filter(Boolean).map((m) => [m.id, m]));
+  const resolveXp = (combatant) => {
+    if (combatant.ref.source !== 'entity') return undefined;
+    const monster = byId.get(combatant.ref.id);
+    const cr = monster ? homebrewChallengeRating(monster) : undefined;
+    return cr === undefined ? undefined : xpForChallengeRating(cr);
+  };
+
+  const assessment = assessEncounter(normaliseForRating(encounter), partyLevelsOf(party), resolveXp);
+  return {
+    // trivial | low | moderate | high | beyond-high, or null with no party.
+    difficulty: assessment.rating,
+    verdict: ratingVerdict(assessment.rating, assessment.unresolved),
+    totalXp: assessment.totalXp,
+    // Creatures (not lines) with no known XP. With any, totalXp is a floor.
+    unresolved: assessment.unresolved,
+    budgets: { ...assessment.budgets },
+    party: {
+      // seated: the active characters. test: the GM's stated test party.
+      // default: nobody has set one (four at level 1).
+      source: party.source,
+      description: describeParty(party),
+      measuredAgainst: partyPhrase(party),
+    },
   };
 }
 
