@@ -88,6 +88,13 @@ export const Code = {
    * challenge rating from memory.
    */
   UNKNOWN_COMBATANT: 'UNKNOWN_COMBATANT',
+  /**
+   * A connected application may only PROPOSE a reveal (ezquill T:994,
+   * DEC:255): the API's 403 `connector_propose_only` for showing, confirming,
+   * retracting or discarding one. Not FORBIDDEN_SCOPE: no grant lifts it, and
+   * reconnecting cannot help. The DM does it in ezQuill.
+   */
+  PROPOSE_ONLY: 'PROPOSE_ONLY',
   /** Anything the API refused that does not fit above. */
   REQUEST_FAILED: 'REQUEST_FAILED',
 };

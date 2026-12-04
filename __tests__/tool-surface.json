@@ -43,6 +43,15 @@
         "projectId"
       ]
     },
+    "get_journal": {
+      "params": [
+        "groupBy",
+        "projectId",
+        "status",
+        "targetId",
+        "targetType"
+      ]
+    },
     "get_outline": {
       "params": [
         "parentId",
@@ -400,6 +409,23 @@
         "delete",
         "restore",
         "update"
+      ]
+    },
+    "propose_reveal": {
+      "params": [
+        "action",
+        "audience",
+        "fields",
+        "note",
+        "playerId",
+        "projectId",
+        "sessionId",
+        "targetId",
+        "targetType"
+      ],
+      "actions": [
+        "options",
+        "propose"
       ]
     },
     "read_as_first_reader": {
