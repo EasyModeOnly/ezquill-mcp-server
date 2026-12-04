@@ -40,6 +40,7 @@ import {
   campaignHomebrew,
   conflictAsRequestFailed,
   deriveWith,
+  headlineNumbers,
   patchSeat,
   readSeat,
   requireDerived,
@@ -181,12 +182,7 @@ async function createCharacter(args) {
       level: sheetLevel(sheet),
       summary: sheetSummary(sheet, resolved.names),
     },
-    numbers: {
-      armorClass: resolved.derived.armorClass.value,
-      hitPoints: { ...resolved.derived.hitPoints },
-      passivePerception: resolved.derived.passivePerception,
-      unresolved: [...resolved.derived.unresolved],
-    },
+    numbers: headlineNumbers(resolved.derived),
   };
 }
 

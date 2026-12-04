@@ -12,6 +12,7 @@ import { resolveFactsWith } from '@ezquill/rpg-5e/resolve-facts';
 import { emptySheet, readSheet } from '@ezquill/rpg-5e/sheet';
 import { takeDamage, withPlay } from '@ezquill/rpg-5e/play';
 import { withEdits } from '@ezquill/rpg-5e/sheet-edit';
+import { describeUnresolved } from '@ezquill/rpg-5e/format';
 
 import { TOOLS } from '../src/tools/index.js';
 import { withRequest } from '../src/lib/request-context.js';
@@ -158,7 +159,7 @@ describe('get_party — the Party', () => {
       armorClass: page.armorClass.value,
       hitPoints: page.hitPoints,
       passivePerception: page.passivePerception,
-      unresolved: page.unresolved,
+      unresolved: page.unresolved.map(describeUnresolved),
     });
     // And those are the numbers a 5e-compatible table expects: chain mail 16
     // + shield 2; d10 + 2 at level 1, then 6 + 2 twice, + 3 Dwarven
@@ -179,7 +180,8 @@ describe('get_party — the Party', () => {
     const { party } = await run('get_party', { projectId: 'p1' });
     const page = await pageNumbers(sheet);
     assert.equal(party[0].numbers.armorClass, page.armorClass.value);
-    assert.ok(party[0].numbers.unresolved.some((u) => u.includes('mithral-plate')));
+    assert.ok(party[0].numbers.unresolved.includes('“Mithral Plate” (an item)'), party[0].numbers.unresolved.join());
+    assert.ok(!party[0].numbers.unresolved.some((u) => u.includes('rules:')), 'no raw key reaches the reader');
   });
 
   test('rules not loaded (503): the party is returned, its numbers withheld, never invented', async () => {
@@ -205,7 +207,7 @@ describe('get_party — the Party', () => {
     });
     const { party } = await run('get_party', { projectId: 'p1' });
     assert.ok(sent.some((r) => r.path === '/api/v1/projects/p1/entities'));
-    assert.ok(!party[0].numbers.unresolved.some((u) => u.includes('e-ring')), 'the homebrew item resolved');
+    assert.ok(!party[0].numbers.unresolved.includes('a homebrew entry (an item)'), 'the homebrew item resolved');
   });
 
   test('scope seat: the whole sheet, every number with parts that sum to it', async () => {
@@ -537,5 +539,16 @@ describe('manage_party — characters and seats', () => {
     assert.deepEqual(sent.map((r) => [r.method, r.path]), [['POST', '/api/v1/projects/p1/seats/s1/make-base']]);
     assert.equal(out.baseSheetReplaced.characterId, 'c-s1');
     assert.equal(out.baseSheetReplaced.level, 3);
+  });
+});
+
+describe('get_party scope seat — unresolved in words', () => {
+  test('the whole sheet says what it could not look up as the page does, not as a key', async () => {
+    const sheet = marenSheet();
+    sheet.equipment = [{ item: { source: 'rules', id: 'mithral-plate' }, quantity: 1, equipped: true, attuned: false }];
+    stub({ 'GET /projects/p1/seats/s1': seat('s1', 'Maren', sheet), ...rulesRoutes() });
+    const out = await run('get_party', { projectId: 'p1', scope: 'seat', seatId: 's1' });
+    assert.ok(out.derived.unresolved.includes('“Mithral Plate” (an item)'), out.derived.unresolved.join());
+    assert.ok(!out.derived.unresolved.some((u) => u.includes('rules:')));
   });
 });
