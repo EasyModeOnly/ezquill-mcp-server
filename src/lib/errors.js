@@ -74,6 +74,20 @@ export const Code = {
    * again after the wait (`retryAfterSeconds` when the server named one).
    */
   RATE_LIMITED: 'RATE_LIMITED',
+  /**
+   * The rules reference (the SRD 5.2, ezquill T:961) is not loaded on this
+   * server: the API's 503 on /rules. Never an empty result, for the reason
+   * SEARCH_UNAVAILABLE is not one: "nothing found" is a claim about the rules,
+   * and a server with none loaded has not looked.
+   */
+  RULES_UNAVAILABLE: 'RULES_UNAVAILABLE',
+  /**
+   * An encounter combatant that resolves to nothing: no SRD monster by that
+   * slug, or no homebrew monster by that id in the campaign. Refused rather
+   * than stored, so an invented creature never reaches an encounter with a
+   * challenge rating from memory.
+   */
+  UNKNOWN_COMBATANT: 'UNKNOWN_COMBATANT',
   /** Anything the API refused that does not fit above. */
   REQUEST_FAILED: 'REQUEST_FAILED',
 };

@@ -28,6 +28,7 @@
       "params": [
         "genre",
         "production",
+        "ruleset",
         "seriesId",
         "shape",
         "structure",
@@ -236,10 +237,12 @@
         "aim",
         "alternateTitles",
         "clear",
+        "combatants",
         "exclude",
         "lines",
         "nodeId",
         "nodes",
+        "notes",
         "order",
         "parentId",
         "pin",
@@ -248,7 +251,9 @@
         "projectId",
         "splitFromPrevious",
         "status",
-        "title"
+        "terrain",
+        "title",
+        "treasure"
       ],
       "actions": [
         "add",
@@ -259,6 +264,7 @@
         "restore",
         "set_aim",
         "set_alternate_titles",
+        "set_encounter",
         "set_numbering",
         "set_plan",
         "set_status"

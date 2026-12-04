@@ -111,6 +111,8 @@ describe('instructions', () => {
     // upload steps, both of which manage_production's own description carries.
     // Story threads (ezquill #915) fit by cutting the outline's points
     // sentence, which manage_outline's own description carries.
+    // Campaigns (ezquill E:82) fit by cutting the take-upload sentence and
+    // tightening the compile-fix paragraph; both tools' descriptions carry them.
     assert.ok(Buffer.byteLength(INSTRUCTIONS, 'utf8') < 6250);
   });
 

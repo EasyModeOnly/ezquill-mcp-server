@@ -82,24 +82,25 @@ Changing things:
   set or prop (look line, reference-asset / Element ID, voice, geography) goes
   in manage_entity "production", never in "profile": every shot's prompt is
   compiled from production fields, and it does not read the profile.
+- A campaign is a 5e-compatible tabletop RPG (SRD 5.2): say "5e-compatible",
+  never a trademark. ezQuill numbers its sessions and encounters. Combatants
+  must be real monsters (manage_outline set_encounter); never rate a fight
+  from memory.
 - A project may define its own entity kinds, or add fields to the built-in
   ones. list_entities reports them as "templates" and get_entity as
   "template": fill those keys, and do not invent profile keys the project
   never declared.
 - Producing a show: call compile_prompt for a shot and submit exactly its
   "prompt" (or record your edit), then record the result with manage_production
-  record_take — rejected takes too, with a verdictReason. Send the jobId, or
-  upload the file (request_upload); never a CDN or signed URL. Set a shot's status
+  record_take — rejected takes too, with a verdictReason. Set a shot's status
   with set_status, and read what is next or blocked with get_production. Never
   create research entities to hold production state: takes, stills, cues and
   cuts have their own records.
-- When a compile states something wrong about a shot — the camera, who is
-  left of whom, the length, script notes in the SHOT block — fix the shot with
-  manage_production set_shot, not with a hand edit: the compiler states only
-  what the shot records. House-wide wording belongs in the prompt template
-  (set_prompt_template), and a lesson about one character, set or prop is a
-  rule on that entity (add_rule with entityId, with the incident that taught
-  it). Read get_production scope "show" before changing either.
+- When a compile states something wrong about a shot, fix the shot with
+  manage_production set_shot, not a hand edit: the compiler states only what
+  the shot records. House-wide wording goes in set_prompt_template; a lesson
+  about one character, set or prop is add_rule on that entity. Read
+  get_production scope "show" before changing either.
 - Creating a character is cheap to do and expensive to undo: it joins the cast
   lists, the timeline filters and every future prompt, and will look like
   something the writer created. Ask first.

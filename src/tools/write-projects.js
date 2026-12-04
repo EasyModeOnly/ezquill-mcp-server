@@ -49,7 +49,7 @@ export const MAX_NODES = 500;
  * surfaces as a loud refusal rather than a quietly wrong project. Without the
  * enum a model reliably invents `fiction`.
  */
-export const WRITING_TYPES = ['story', 'document', 'script', 'poetry', 'comic'];
+export const WRITING_TYPES = ['story', 'document', 'script', 'poetry', 'comic', 'campaign'];
 
 /**
  * Every shape any writing type may take, as the schema's enum (ezquill epics
@@ -61,7 +61,19 @@ export const SCRIPT_SHAPES = ['feature', 'series', 'parts'];
 export const STORY_SHAPES = ['novel', 'novella', 'short-story'];
 export const DOCUMENT_FORMS = ['paper', 'article', 'post', 'report', 'documentation'];
 export const COMIC_FORMS = ['manga', 'webtoon', 'graphic-novel', 'comic-book'];
-export const SHAPES = [...SCRIPT_SHAPES, ...STORY_SHAPES, ...DOCUMENT_FORMS, ...COMIC_FORMS];
+// A 5e-compatible tabletop campaign's shape (ezquill epic #75): a one-shot
+// plants scenes, an adventure chapters then scenes, a sandbox sessions.
+export const CAMPAIGN_SHAPES = ['one-shot', 'adventure', 'sandbox'];
+export const SHAPES = [...SCRIPT_SHAPES, ...STORY_SHAPES, ...DOCUMENT_FORMS, ...COMIC_FORMS, ...CAMPAIGN_SHAPES];
+
+/**
+ * The rules a campaign is written against (`projects.ruleset`). The API
+ * defaults a campaign's to the first and refuses one on any other type; this
+ * is the schema's enum for the reason WRITING_TYPES is. Mirrors `rulesets` in
+ * the API's writingtypes package. Named for the SRD, never a trademark
+ * (ezquill DEC:253).
+ */
+export const RULESETS = { campaign: ['srd-5.2'] };
 
 /**
  * The writing types whose shape is REQUIRED: a document's form and a comic's
@@ -70,7 +82,14 @@ export const SHAPES = [...SCRIPT_SHAPES, ...STORY_SHAPES, ...DOCUMENT_FORMS, ...
  * and a manga and a webtoon are not even both made of pages. Which forms a
  * type has is still the served registry's answer (`shapesFor`).
  */
-const FORM_REQUIRED = { document: 'A document needs a form', comic: 'A comic needs a form' };
+const FORM_REQUIRED = {
+  document: 'A document needs a form',
+  comic: 'A comic needs a form',
+  // No one shape is the obvious default: a one-shot and a sandbox are
+  // different binders (ezquill epic #75), so the API refuses a campaign
+  // without one.
+  campaign: 'A campaign needs a shape',
+};
 
 /**
  * The writing types ezQuill retired, and what each became. The API refuses them
@@ -115,8 +134,9 @@ const structureEntry = {
         "A level from this project's vocabulary: part/chapter for a novel-length story, " +
         'scene for a short story, act/sequence/scene for a feature script, episode/scene ' +
         '(and shot, with production on) for a series script, post for a document shaped ' +
-        'as a post, chapter/page for a graphic novel. Panels are added later with ' +
-        'manage_comic. Anything else is refused.',
+        'as a post, chapter/page for a graphic novel, chapter/scene (and encounter, ' +
+        'read-aloud, handout) for an adventure campaign, session for a sandbox. Panels ' +
+        'are added later with manage_comic. Anything else is refused.',
     },
     children: {
       type: 'array',
@@ -133,10 +153,12 @@ export const tools = [
     description:
       'Create a new project, optionally with its structure (parts, chapters, acts, posts…). ' +
       'Only when the writer has asked for one: it stays on their dashboard. Confirm the ' +
-      'title, writing type and structure with them first. Four writing types: a `story` ' +
+      'title, writing type and structure with them first. The writing types: a `story` ' +
       '(fiction; its shape is its length), a `document` (non-fiction; its shape is its ' +
       'form, and is required), a `script`, `poetry` and a `comic` (its shape is its form, ' +
-      'required: manga, webtoon, graphic-novel or comic-book). A film, a show or a generated ' +
+      'required: manga, webtoon, graphic-novel or comic-book), and a `campaign` (a 5e-compatible ' +
+      'tabletop RPG campaign; its shape is required: one-shot, adventure or sandbox). ' +
+      'A film, a show or a generated ' +
       'short is a `script`: pick its shape, and set production for shots, takes and ' +
       'compiled prompts. A show (shape series, or parts) is a series of season projects: ' +
       'this creates the series and its first season, or — given seriesId — the next ' +
@@ -159,13 +181,22 @@ export const tools = [
             'part of a work in parts, shaped like a feature). Comic: its form, REQUIRED, one of ' +
             'manga (volume → chapter → page → panel, read right to left), webtoon (episode → ' +
             'panel, one vertical strip), graphic-novel (chapter → page → panel) or comic-book ' +
-            '(issue → page → panel). Poetry has none.',
+            '(issue → page → panel). Campaign: REQUIRED, one of one-shot (scenes), adventure ' +
+          '(chapter → scene) or sandbox (sessions); encounters, read-alouds and handouts ' +
+          'go under a scene or a session. Poetry has none.',
         },
         production: {
           type: 'boolean',
           description:
             'Scripts only. Digital content creation: a shot under every scene, compiled ' +
             'prompts and takes. Pro and up; refused on a plan without it.',
+        },
+        ruleset: {
+          type: 'string',
+          enum: RULESETS.campaign,
+          description:
+            'Campaigns only: the rules it is written against. srd-5.2 (the System Reference ' +
+            'Document 5.2, 5e-compatible) is the only one, and the default.',
         },
         seriesId: {
           type: 'string',
@@ -240,6 +271,15 @@ export const tools = [
           `${FORM_REQUIRED[writingType]}: shape must be one of ${shapes.join(', ')}.`
         );
       }
+      const rulesets = RULESETS[writingType] ?? [];
+      if (args.ruleset !== undefined && !rulesets.includes(args.ruleset)) {
+        throw new ToolError(
+          Code.REQUEST_FAILED,
+          rulesets.length === 0
+            ? `A ${writingType} project has no ruleset; only a campaign does.`
+            : `ruleset must be one of ${rulesets.join(', ')}.`
+        );
+      }
       const structureOf = {
         writingType,
         ...(shapes.length ? { shape: args.shape ?? shapes[0] } : {}),
@@ -292,6 +332,7 @@ export const tools = [
             ...membership,
             ...(shapes.length ? { shape: structureOf.shape } : {}),
             ...(canProduce ? { production: structureOf.production } : {}),
+            ...(args.ruleset ? { ruleset: args.ruleset } : {}),
             ...(synopsis ? { synopsis } : {}),
             ...(genre ? { genre } : {}),
           },
@@ -330,6 +371,7 @@ export const tools = [
           title: project.title,
           writingType: project.writingType,
           ...(project.shape ? { shape: project.shape, production: project.production === true } : {}),
+          ...(project.ruleset ? { ruleset: project.ruleset } : {}),
           status: project.status,
           ...(membership.seriesId ? { seriesId: membership.seriesId, seriesOrder: membership.seriesOrder } : {}),
         },
