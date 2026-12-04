@@ -85,6 +85,10 @@ export const REMOTE_SAFE = new Set([
   'manage_story_thread',
   'add_thread_touch',
   'review_thread_proposal',
+  // A campaign's Party (ezquill E:77, T:1016): the seats, worlds, /me/library
+  // and rules routes, with the caller's own token. API calls only.
+  'get_party',
+  'manage_party',
 ]);
 
 export const isRemoteSafe = (name) => REMOTE_SAFE.has(name);
