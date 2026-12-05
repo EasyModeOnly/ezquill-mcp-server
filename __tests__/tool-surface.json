@@ -1,5 +1,5 @@
 {
-  "version": "0.17.1",
+  "version": "1.0.0",
   "tools": {
     "add_thread_touch": {
       "params": [
