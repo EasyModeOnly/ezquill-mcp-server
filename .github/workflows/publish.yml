@@ -69,6 +69,9 @@ jobs:
       # From the STAGE step, not the registry check: see that step for why the
       # two disagree while a version waits for approval.
       released: ${{ steps.stage.outputs.released }}
+      # What the ezmodo jobs below report: the package's version, which is also
+      # the plugin's (sync-plugin-version keeps them one).
+      version: ${{ steps.decide.outputs.version }}
 
     steps:
       - uses: actions/checkout@v4
@@ -195,3 +198,104 @@ jobs:
     with:
       environment: prod
     secrets: inherit
+
+  # ── Tell ezmodo (ezquill T:1058) ────────────────────────────────────────────
+  # The release is two ezmodo deliverables in the ezQuill project: `mcp` (the
+  # remote connector, routed development -> production) and `plugin` (the
+  # manifests in plugin/, production only: they are live once they are on
+  # main, so they ship with the prod deploy). Without these jobs neither got a
+  # build, a deployment or a promotion, and every release looked stalled in
+  # ezmodo after it had shipped; 1.0.0 was recorded by hand.
+  #
+  # The same scripts and rules as ezquill's own deploys (ported to scripts/ci):
+  # a candidate per build, named <version>+<12-char sha>, created by the first
+  # report of it; REPORTS NEVER FAIL (a deploy that happened must not go red
+  # because ezmodo could not be told); and the ship job FAILS LOUDLY and rolls
+  # nothing back, because a release that is live but never marked shipped is
+  # the bug this fixes. It needs the repository secret EZMODO_API_KEY, with
+  # write:releases and write:projects.
+  #
+  # `always()` with a check on the deploy's result, so a report that warned
+  # never stops the next one, and nothing runs for a merge that released nothing.
+  report-development:
+    needs: [publish, deploy-dev]
+    if: always() && needs.deploy-dev.result == 'success'
+    runs-on: ubuntu-latest
+    env:
+      EZMODO_API_KEY: ${{ secrets.EZMODO_API_KEY }}
+      EZMODO_API_URL: https://ezmodo.com/api
+      # ezQuill
+      EZMODO_PROJECT_ID: ZqXaExQVRddEVBPj2woF
+      VERSION: ${{ needs.publish.outputs.version }}
+      COMMIT_SHA: ${{ github.sha }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      STATUS: success
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci
+      - name: Report mcp to development
+        run: bash scripts/ci/ezmodo-report.sh
+        env:
+          DELIVERABLE: mcp
+          TARGET_ENV: development
+
+  # Named in ezmodo-promote.sh's message for a missing candidate: re-running
+  # the failed jobs re-runs this, then ship.
+  report-production:
+    needs: [publish, deploy-prod, report-development]
+    if: always() && needs.deploy-prod.result == 'success'
+    runs-on: ubuntu-latest
+    env:
+      EZMODO_API_KEY: ${{ secrets.EZMODO_API_KEY }}
+      EZMODO_API_URL: https://ezmodo.com/api
+      # ezQuill
+      EZMODO_PROJECT_ID: ZqXaExQVRddEVBPj2woF
+      VERSION: ${{ needs.publish.outputs.version }}
+      COMMIT_SHA: ${{ github.sha }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      STATUS: success
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci
+      - name: Report mcp to production
+        run: bash scripts/ci/ezmodo-report.sh
+        env:
+          DELIVERABLE: mcp
+          TARGET_ENV: production
+      - name: Report plugin to production
+        run: bash scripts/ci/ezmodo-report.sh
+        env:
+          DELIVERABLE: plugin
+          TARGET_ENV: production
+
+  ship:
+    needs: [publish, deploy-prod, report-production]
+    if: always() && needs.deploy-prod.result == 'success'
+    runs-on: ubuntu-latest
+    env:
+      EZMODO_API_KEY: ${{ secrets.EZMODO_API_KEY }}
+      EZMODO_API_URL: https://ezmodo.com/api
+      # ezQuill
+      EZMODO_PROJECT_ID: ZqXaExQVRddEVBPj2woF
+      VERSION: ${{ needs.publish.outputs.version }}
+      COMMIT_SHA: ${{ github.sha }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      STATUS: success
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci
+      - name: Ship mcp in ezmodo
+        run: bash scripts/ci/ezmodo-promote.sh
+        env:
+          DELIVERABLE: mcp
+          TARGET_ENV: production
+      # Attempted even when mcp's failed, so one refusal does not hide the other.
+      - name: Ship plugin in ezmodo
+        if: always()
+        run: bash scripts/ci/ezmodo-promote.sh
+        env:
+          DELIVERABLE: plugin
+          TARGET_ENV: production
