@@ -276,6 +276,20 @@ describe('manage_first_reader', () => {
     assert.deepEqual(sent[1].body, { action: 'advance', projectId: 'p', runId: 'r7', budgetCredits: 2000 });
   });
 
+  test('a chapter reading open beside the book one is skipped: continue and cancel act on the book run', async () => {
+    const items = [runRow({ id: 'chapter', scopeNodeId: 'n4' }), runRow({ id: 'book', status: 'paused', pauseReason: 'budget' })];
+    let sent = stub({
+      'GET /reader-runs': { items },
+      'POST /api/ai/first-reader': { run: runRow({ id: 'book' }), read: 1, stopped: 'time' },
+    });
+    await run('manage_first_reader', { projectId: 'p', action: 'continue', persona: 'genre' });
+    assert.deepEqual(sent[1].body, { action: 'advance', projectId: 'p', runId: 'book' });
+
+    sent = stub({ 'GET /reader-runs': { items }, 'POST /cancel': runRow({ id: 'book', status: 'cancelled' }) });
+    await run('manage_first_reader', { projectId: 'p', action: 'cancel', persona: 'genre' });
+    assert.equal(sent[1].path, '/api/v1/projects/p/reader-runs/book/cancel');
+  });
+
   test('a cap pause carries the refusal and says not to retry', async () => {
     stub({
       'POST /api/ai/first-reader': {
