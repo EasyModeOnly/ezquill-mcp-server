@@ -56,12 +56,18 @@ export function runView(run) {
  * The open run (in progress or paused) for this driver, when the caller did
  * not name one. One open run per persona is the server's rule, so with a
  * persona this is exact; without one, two open runs are ambiguous and refused.
+ *
+ * A run with `scopeNodeId` is a chapter reading (API migration 000127,
+ * DEC:319): the web app's, and allowed open beside the book's reading for the
+ * same persona. The connector works on the book's reading, so those are
+ * skipped here — otherwise continue/cancel by persona could act on a chapter.
  */
 export async function findOpenRun(projectId, { driver, persona }) {
   const body = await call(`/projects/${projectId}/reader-runs`);
   const open = (body?.items ?? []).filter(
     (r) =>
       (r.status === 'in_progress' || r.status === 'paused') &&
+      !r.scopeNodeId &&
       r.driver === driver &&
       (!persona || r.persona === persona)
   );
