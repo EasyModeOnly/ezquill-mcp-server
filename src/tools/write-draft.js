@@ -32,7 +32,8 @@ import { randomUUID } from 'node:crypto';
 import { call } from '../lib/api.js';
 import { ToolError, Code } from '../lib/errors.js';
 import { refuseUnmigrated, sectionBlocks } from '../lib/sections.js';
-import { locateQuote } from '../lib/quote-target.js';
+import { anchorWholeBlock, locateQuote } from '../lib/quote-target.js';
+import { hasParagraph, paragraphAt } from '../lib/paragraphs.js';
 
 /**
  * The Tiptap mark ezQuill records AI-written text with (ezquill epic #69).
@@ -81,11 +82,22 @@ export const tools = [
           type: 'string',
           description: 'For fill_plan: which planned paragraph to write. From read_scene.',
         },
+        paragraph: {
+          type: 'integer',
+          minimum: 1,
+          description:
+            'The paragraph\'s number in this scene (¶N), as read_scene lists it — instead of ' +
+            'blockId for fill_plan. For revise it limits `quote` to that paragraph, and with ' +
+            'no quote proposes replacing the whole paragraph. Numbers shift whenever a ' +
+            'paragraph is added or removed: re-read the scene after any change.',
+        },
         text: { type: 'string', description: 'For fill_plan: the prose to write into it.' },
         quote: {
           type: 'string',
           description:
-            'For revise: the exact existing words to replace. Must appear once in the scene.',
+            'For revise: the exact existing words to replace. Must appear once in the scene ' +
+            '(or in the paragraph, when `paragraph` is given). Omit with `paragraph` to ' +
+            'replace that whole paragraph.',
         },
         replacement: {
           type: 'string',
@@ -132,7 +144,18 @@ export const tools = [
       }
 
       if (action === 'fill_plan') {
-        const target = blocks.find((b) => b.id === args.blockId);
+        const target = hasParagraph(args)
+          ? paragraphAt(blocks, args.paragraph)
+          : blocks.find((b) => b.id === args.blockId);
+        // Both given and naming different paragraphs: one of them is stale,
+        // and writing into either would be a guess.
+        if (hasParagraph(args) && args.blockId && target.id !== args.blockId) {
+          throw new ToolError(
+            Code.REQUEST_FAILED,
+            `Paragraph ${args.paragraph} is not ${args.blockId} any more — the scene has changed ` +
+              'since it was read. Call read_scene again and pass one of the two.'
+          );
+        }
         if (!target) {
           throw new ToolError(
             Code.NOT_FOUND,
@@ -173,7 +196,7 @@ export const tools = [
             method: 'PUT',
             body: { blocks: save },
           }),
-          { filled: target.id }
+          { filled: target.id, ...(hasParagraph(args) ? { paragraph: args.paragraph } : {}) }
         );
       }
 
@@ -190,12 +213,31 @@ export const tools = [
  * it PERSISTS — it survives this session ending, which no confirmation dialog
  * inside an agent can.
  */
-async function propose({ projectId, nodeId, quote, replacement, note }) {
+async function propose(args) {
+  const { projectId, nodeId, replacement, note } = args;
+  let { quote } = args;
+  const number = args.paragraph;
   if (typeof replacement !== 'string') {
     throw new ToolError(
       Code.REQUEST_FAILED,
       'revise needs a replacement. Use an empty string to propose cutting the passage.'
     );
+  }
+  // "Paragraph 4" narrows the search to that one block, which is also how a
+  // phrase repeated elsewhere in the scene becomes unambiguous; with no quote
+  // at all it means the whole paragraph. Resolved against the section's live
+  // blocks at the moment of the call (lib/paragraphs.js).
+  let located;
+  if (hasParagraph(args)) {
+    const block = paragraphAt(await sectionBlocks(projectId, nodeId), number);
+    const where = `paragraph ${number}`;
+    if (quote === undefined || quote === null || quote === '') {
+      const whole = await anchorWholeBlock(projectId, block.id, { where: `Paragraph ${number}` });
+      quote = whole.quote;
+      located = whole;
+    } else if (quote.trim()) {
+      located = await locateQuote(projectId, block.id, quote, { where });
+    }
   }
   if (!quote?.trim()) {
     throw new ToolError(Code.REQUEST_FAILED, 'revise needs the exact existing words to replace.');
@@ -223,7 +265,7 @@ async function propose({ projectId, nodeId, quote, replacement, note }) {
   // node the Comments panel lists (ezquill #456). Posted on the scene, the
   // suggestion existed and nobody could see it. The quote must occur exactly
   // once in the section and inside one paragraph (lib/quote-target.js).
-  const { target, anchor } = await locateQuote(projectId, nodeId, quote);
+  const { target, anchor } = located ?? (await locateQuote(projectId, nodeId, quote));
 
   const comment = await call(`/projects/${projectId}/nodes/${target}/comments`, {
     method: 'POST',
@@ -244,6 +286,7 @@ async function propose({ projectId, nodeId, quote, replacement, note }) {
 
   return {
     proposed: comment.id,
+    ...(located ? { paragraph: number } : {}),
     quoted: quote,
     replacement,
     // Said plainly, because an agent that reports "done" here would be telling

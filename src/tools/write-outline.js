@@ -19,6 +19,7 @@ import { ToolError, Code } from '../lib/errors.js';
 import { addableLevelsFor, levelsFor } from '../lib/writing-types.js';
 import { refuseUnmigrated, sectionBlocks } from '../lib/sections.js';
 import { isBlock, ordinalOf } from '../lib/nodes.js';
+import { hasParagraph, paragraphAt } from '../lib/paragraphs.js';
 import { FRAME, descriptionDocument, isFrame, requireFrameHolder } from '../lib/frames.js';
 import { PANEL } from '../lib/panels.js';
 import {
@@ -65,7 +66,15 @@ export const tools = [
           description:
             'The node to act on. Required by every action except add. For add_lines, the ' +
             'section, chapter, scene or post the lines go in. For set_plan, one PARAGRAPH ' +
-            'of one — a section\'s own thesis is set_aim.',
+            'of one — a section\'s own thesis is set_aim — or the section itself with `paragraph`.',
+        },
+        paragraph: {
+          type: 'integer',
+          minimum: 1,
+          description:
+            'For set_plan and delete: the paragraph\'s number in the section given as nodeId ' +
+            '(¶N), as read_scene lists it, instead of the paragraph\'s own id. Numbers shift ' +
+            'whenever a paragraph is added or removed: re-read the scene after any change.',
         },
         lines: {
           type: 'array',
@@ -215,6 +224,21 @@ export const tools = [
     async handler(args) {
       const { projectId, action } = args;
       const base = `/projects/${projectId}/nodes`;
+
+      // "Paragraph 4 of this section" becomes that paragraph's own id before
+      // anything else reads nodeId, so set_plan and delete act on exactly the
+      // block the writer sees as ¶4 (lib/paragraphs.js).
+      if (hasParagraph(args)) {
+        if (action !== 'set_plan' && action !== 'delete') {
+          throw new ToolError(
+            Code.REQUEST_FAILED,
+            `\`paragraph\` is for set_plan and delete; ${action} does not take one.`
+          );
+        }
+        requireNode(args);
+        const block = paragraphAt(await sectionBlocks(projectId, args.nodeId), args.paragraph);
+        args = { ...args, nodeId: block.id };
+      }
 
       switch (action) {
         case 'add': {

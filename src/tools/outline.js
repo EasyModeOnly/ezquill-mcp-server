@@ -3,6 +3,7 @@ import { aimOf, alternateTitlesOf, assembleProse, sumWords, buildTree, byOrder, 
 import { descriptionOf, frameFieldsOf, isFrame } from '../lib/frames.js';
 import { describeEncounter, encounterOf, isEncounter, rateEncounter } from '../lib/encounters.js';
 import { isPanel, lettering, letteringRevision, letteringWithNames, panelLayout } from '../lib/panels.js';
+import { numberedBlocks, paragraphsOf } from '../lib/paragraphs.js';
 
 export const tools = [
   {
@@ -49,7 +50,8 @@ export const tools = [
   {
     name: 'read_scene',
     description:
-      'Read one scene: its prose, its outline plan, which characters and places ' +
+      'Read one scene: its prose, its numbered paragraphs (¶1, ¶2… as the writer sees ' +
+      'them), its outline plan, which characters and places ' +
       'appear in it, and its storyboard frames (each frame\'s ordinal, framing, line ' +
       'and description, kept apart from the prose). On a comic page it lists the ' +
       'panels: description, framing, box, and lettering with each speaker named. On a ' +
@@ -102,7 +104,9 @@ export const tools = [
       // takes. get_production scope "shot" has the whole of it.
       const production = node.nodeType === 'shot' ? await shotProduction(projectId, nodeId, node) : undefined;
 
-      const blocks = children.filter(isBlock).sort(byOrder);
+      // The section's paragraphs, in the order the writer sees them numbered
+      // (lib/paragraphs.js): live blocks by `order`.
+      const blocks = numberedBlocks(children);
       const structural = children.filter((c) => !isBlock(c) && !isFrame(c) && !isPanel(c)).sort(byOrder);
       // The scene's storyboard (epic #56). Listed apart from the prose and
       // never assembled into it: a frame describes a picture, and its words
@@ -130,6 +134,11 @@ export const tools = [
         // shows what the writer intends to put there, which is exactly the
         // context an agent asked to help with a scene needs.
         plan: blocks.length > 0 ? planLines(blocks) : undefined,
+        // The same blocks, numbered as the writer sees them (¶1, ¶2…), so
+        // "paragraph 4" can be resolved here and passed back as `paragraph`
+        // to write_draft, manage_feedback and manage_outline. Numbers restart
+        // per section and shift on any insert or delete.
+        paragraphs: blocks.length > 0 ? paragraphsOf(blocks) : undefined,
         cast: (cast?.cast ?? []).map((c) => ({
           entityId: c.entityId,
           name: c.name,
