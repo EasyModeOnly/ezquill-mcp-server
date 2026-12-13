@@ -64,6 +64,15 @@ describe('the numbering rule', () => {
     assert.equal(ps[0].written, true);
   });
 
+  test('equal order breaks the tie by id, as the API and the app do', () => {
+    const tied = [
+      { id: 'zz', nodeType: 'block', order: 1 },
+      { id: 'aa', nodeType: 'block', order: 1 },
+      { id: 'mm', nodeType: 'block', order: 0 },
+    ];
+    assert.deepEqual(paragraphsOf(tied).map((p) => p.id), ['mm', 'aa', 'zz']);
+  });
+
   test('out of range names the count and says to re-read', () => {
     assert.throws(() => paragraphAt(CHILDREN, 4), (e) => {
       assert.equal(e.code, Code.NOT_FOUND);

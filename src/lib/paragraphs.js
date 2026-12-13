@@ -27,9 +27,16 @@
 import { ToolError, Code } from './errors.js';
 import { byOrder, isBlock } from './nodes.js';
 
-/** A section's numbered paragraphs, in number order: its live blocks by `order`. */
+/**
+ * A section's numbered paragraphs, in number order: its live blocks by `order`,
+ * ties broken by id. The tie-break matches the API's `ORDER BY "order", id`
+ * and the app's helper; without it two blocks sharing an order could number
+ * one way here and the other way on the writer's screen.
+ */
 export function numberedBlocks(children) {
-  return (children ?? []).filter((c) => isBlock(c) && !c.deletedAt).sort(byOrder);
+  return (children ?? [])
+    .filter((c) => isBlock(c) && !c.deletedAt)
+    .sort((a, b) => byOrder(a, b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
 /**
