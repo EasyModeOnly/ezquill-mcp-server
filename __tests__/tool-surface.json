@@ -252,6 +252,7 @@
         "body",
         "commentId",
         "nodeId",
+        "paragraph",
         "projectId",
         "quote"
       ],
@@ -290,6 +291,7 @@
         "nodes",
         "notes",
         "order",
+        "paragraph",
         "parentId",
         "pin",
         "plan",
@@ -565,6 +567,7 @@
         "blockId",
         "nodeId",
         "note",
+        "paragraph",
         "paragraphs",
         "projectId",
         "quote",

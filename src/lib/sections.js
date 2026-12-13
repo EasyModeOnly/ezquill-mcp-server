@@ -8,17 +8,17 @@
  */
 import { call, callPaged } from './api.js';
 import { ToolError, Code } from './errors.js';
-import { byOrder, isBlock } from './nodes.js';
+import { isBlock } from './nodes.js';
+import { numberedBlocks } from './paragraphs.js';
 import { isFrame } from './frames.js';
 import { isPanel } from './panels.js';
 
 /** A section's live blocks, in paragraph order. */
 export async function sectionBlocks(projectId, nodeId) {
-  return (
+  // numberedBlocks, so index N-1 is the writer's paragraph N (lib/paragraphs.js).
+  return numberedBlocks(
     await callPaged(`/projects/${projectId}/nodes`, 'nodes', { parentId: nodeId, limit: 10000 })
-  )
-    .filter(isBlock)
-    .sort(byOrder);
+  );
 }
 
 /**

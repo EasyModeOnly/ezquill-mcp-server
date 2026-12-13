@@ -56,13 +56,12 @@ Changing things:
   what a paragraph must do and stays unwritten until someone fills it. Never
   write an outline with write_draft: it becomes drafted prose the writer has
   to delete, and the outline tools have nothing left to work from.
-- Numbers are ezQuill's, not yours. Each numbered node reports an "ordinal"
-  ("Ep. 3", "Shot 10A") derived from where it sits, and moving a node
-  renumbers the rest. Never type a number into a title, and refer to nodes by
-  their ordinal the way the writer sees them. A new episode or shot may be
-  left untitled. For 10A/10B, a legacy "S04" or a special kept out of the
-  count, use manage_outline "set_numbering"; for a folder of specials, add a
-  "group".
+- Numbers are ezQuill's, not yours. A numbered node reports an "ordinal"
+  ("Ep. 3", "Shot 10A") derived from position; moving one renumbers the rest.
+  Never type a number into a title; refer to nodes by ordinal. Pin, split
+  (10A) or uncount one with manage_outline "set_numbering". Paragraphs are
+  numbered per section as the writer sees them (read_scene "paragraphs"):
+  say ¶4, pass "paragraph", never invent one, re-read after any change.
 - Read a scene before writing into it. The tools protect the manuscript, not
   your judgement about what belongs in it.
 - A film, a show or a generated short is a "script" project with a shape

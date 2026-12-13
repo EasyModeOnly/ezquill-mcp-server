@@ -25,8 +25,9 @@ const textIn = (b) => (b.content?.document ? textOf(b.content.document) : (b.con
 /**
  * @returns {Promise<{ target: string, anchor: {from:number,to:number,text:string}, inBlock: boolean }>}
  *   `target` is the node to anchor on: a block when the prose is in blocks.
+ *   `where` names the haystack in a refusal ("this scene", "paragraph 4").
  */
-export async function locateQuote(projectId, nodeId, quote) {
+export async function locateQuote(projectId, nodeId, quote, { where = 'this scene' } = {}) {
   const node = await call(`/projects/${projectId}/nodes/${nodeId}`);
 
   // Handed a paragraph rather than its section: the paragraph is the whole
@@ -34,8 +35,8 @@ export async function locateQuote(projectId, nodeId, quote) {
   if (isBlock(node)) {
     const text = textIn(node);
     const n = occurrences(text, quote);
-    if (n === 0) throw notFound();
-    if (n > 1) throw ambiguous();
+    if (n === 0) throw notFound(where);
+    if (n > 1) throw ambiguous(where);
     const at = text.indexOf(quote);
     const doc = node.content?.document;
     return {
@@ -50,8 +51,8 @@ export async function locateQuote(projectId, nodeId, quote) {
   const prose = assembleProse(node, blocks);
 
   const first = prose.indexOf(quote);
-  if (first === -1) throw notFound();
-  if (prose.indexOf(quote, first + 1) !== -1) throw ambiguous();
+  if (first === -1) throw notFound(where);
+  if (prose.indexOf(quote, first + 1) !== -1) throw ambiguous(where);
 
   if (!blocks.some((b) => b.hasProse)) {
     return { target: nodeId, anchor: { from: first, to: first + quote.length, text: quote }, inBlock: false };
@@ -75,15 +76,41 @@ export async function locateQuote(projectId, nodeId, quote) {
   };
 }
 
-const notFound = () =>
+/**
+ * An anchor over the WHOLE of one paragraph block, for a comment or a
+ * suggestion addressed to "paragraph 4" with no narrower quote. The quote is
+ * the block's own text, read from its document, so the anchor's `text` is
+ * exactly what stands there.
+ *
+ * @returns {Promise<{ target: string, anchor: {from:number,to:number,text:string}, quote: string }>}
+ */
+export async function anchorWholeBlock(projectId, blockId, { where = 'That paragraph' } = {}) {
+  const node = await call(`/projects/${projectId}/nodes/${blockId}`);
+  const text = textIn(node);
+  if (!text.trim()) {
+    throw new ToolError(
+      Code.REQUEST_FAILED,
+      `${where} is planned but not written, so there are no words to anchor on. ` +
+        'Use write_draft fill_plan to write it, or manage_outline set_plan to change its plan.'
+    );
+  }
+  const doc = node.content?.document;
+  return {
+    target: node.id ?? blockId,
+    anchor: doc ? anchorAt(doc, 0, text) : { from: 1, to: 1 + text.length, text },
+    quote: text,
+  };
+}
+
+const notFound = (where) =>
   new ToolError(
     Code.REQUEST_FAILED,
-    'Those words are not in this scene. Quote the text exactly as read_scene returned it.'
+    `Those words are not in ${where}. Quote the text exactly as read_scene returned it.`
   );
 
-const ambiguous = () =>
+const ambiguous = (where) =>
   new ToolError(
     Code.REQUEST_FAILED,
-    'Those words appear more than once in this scene, so the anchor would be ambiguous. ' +
+    `Those words appear more than once in ${where}, so the anchor would be ambiguous. ` +
       'Quote a longer passage that occurs only once.'
   );

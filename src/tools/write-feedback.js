@@ -17,6 +17,9 @@
  */
 import { call } from '../lib/api.js';
 import { ToolError, Code } from '../lib/errors.js';
+import { hasParagraph, paragraphAt } from '../lib/paragraphs.js';
+import { sectionBlocks } from '../lib/sections.js';
+import { anchorWholeBlock, locateQuote } from '../lib/quote-target.js';
 
 export const tools = [
   {
@@ -32,7 +35,17 @@ export const tools = [
         nodeId: { type: 'string', description: 'For comment: the scene.' },
         quote: {
           type: 'string',
-          description: 'For comment: the exact passage being commented on.',
+          description:
+            'For comment: the exact passage being commented on. With `paragraph`, it is ' +
+            'looked for in that paragraph alone, and may be omitted to comment on the whole ' +
+            'paragraph.',
+        },
+        paragraph: {
+          type: 'integer',
+          minimum: 1,
+          description:
+            'For comment: the paragraph\'s number in the scene (¶N), as read_scene lists it. ' +
+            'Numbers shift whenever a paragraph is added or removed: re-read the scene after any change.',
         },
         body: { type: 'string', description: 'What to say.' },
         commentId: { type: 'string', description: 'For reply, resolve and unresolve.' },
@@ -45,6 +58,7 @@ export const tools = [
       const { projectId, action } = args;
 
       if (action === 'comment') {
+        if (hasParagraph(args)) return commentOnParagraph(args);
         if (!args.nodeId || !args.body || !args.quote) {
           throw new ToolError(
             Code.REQUEST_FAILED,
@@ -93,6 +107,28 @@ export const tools = [
     },
   },
 ];
+
+/**
+ * A comment on "paragraph 4": posted on that paragraph's BLOCK, which is the
+ * node the Comments panel lists (ezquill #456), and anchored in the block's
+ * own document — on the quoted words when there is a quote, else on the whole
+ * paragraph. The number is resolved against the scene's live blocks at the
+ * moment of the call (lib/paragraphs.js).
+ */
+async function commentOnParagraph({ projectId, nodeId, paragraph, quote, body }) {
+  if (!nodeId || !body) {
+    throw new ToolError(Code.REQUEST_FAILED, 'comment needs a nodeId (the scene) and a body.');
+  }
+  const block = paragraphAt(await sectionBlocks(projectId, nodeId), paragraph);
+  const { target, anchor } = quote
+    ? await locateQuote(projectId, block.id, quote, { where: `paragraph ${paragraph}` })
+    : await anchorWholeBlock(projectId, block.id, { where: `Paragraph ${paragraph}` });
+  const created = await call(`/projects/${projectId}/nodes/${target}/comments`, {
+    method: 'POST',
+    body: { body, anchor },
+  });
+  return { commented: created.id, paragraph };
+}
 
 /** A reply is posted under the thread's node, so the node has to be found. */
 async function findThread(projectId, commentId) {
