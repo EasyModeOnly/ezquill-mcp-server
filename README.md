@@ -22,6 +22,7 @@ a person already wrote becomes a suggested edit they accept in ezQuill — see
 | `get_entity` | one of them in full, with relations and appearances |
 | `get_timeline` | story chronology, or the writer's own milestones |
 | `list_feedback` | open comments and suggested edits |
+| `check_style` | the style check's notes on a scene, as the writer sees them in ezQuill (their switched-off rules and ignored notes left out). **Notes, not edits**: to change words, `write_draft` `revise` |
 | `get_reader_report` | what a simulated first reader thought, per section or across the book: engagement, questions raised and answered, predictions, confusions. Reactions, not facts |
 | `list_story_threads` | the story's threads (the questions it makes the reader want answered), or one with its touches and the words they quote |
 | `get_thread_map_data` | the story-thread map's data as the writer's own map reads it: statuses, stations, load, nesting, alerts. Derived by ezQuill, relayed as is |
@@ -96,6 +97,20 @@ cutoff tight enough to look meaningful throws away correct answers.
 **Quote `text`, never `context`.** `text` is the writer's own words. `context`
 is generated description of where the passage sits; presenting it as a quotation
 attributes invented sentences to the writer.
+
+## The style check is a copy of ezQuill's
+
+`check_style` runs ezQuill's own rules, copied byte for byte into
+`src/vendor/ezquill` and loaded with Node's type stripping (Node 22.15 or
+later for that one tool; `src/lib/style-check.js` says why). Never edit the
+copy: change ezQuill, then
+
+```bash
+node scripts/check-style-copy.mjs --fix --ezquill ../ezquill   # re-copy from ezQuill's main
+node scripts/check-style-copy.mjs --ezquill ../ezquill         # fails when the copy is behind
+```
+
+CI cannot read ezQuill, so it runs `--offline`, which only catches a hand edit.
 
 ## Running it
 

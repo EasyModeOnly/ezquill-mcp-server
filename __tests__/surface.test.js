@@ -42,6 +42,9 @@ describe('the tool surface', () => {
       'get_journal',
       // A campaign's Party (ezquill E:77): seats and their derived numbers.
       'get_party',
+      // The style check's notes (ezquill T:1166): GETs, then ezQuill's rules in
+      // process. Changes nothing, including the writer's ignored notes.
+      'check_style',
     ]);
 
     for (const tool of TOOLS) {

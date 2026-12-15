@@ -100,6 +100,12 @@ export const REMOTE_SAFE = new Set([
   // and rules routes, with the caller's own token. API calls only.
   'get_party',
   'manage_party',
+  // The style check (ezquill T:1166): GETs of the project, the node, its
+  // blocks and /style-check, then ezQuill's rules run in this process over
+  // what was read. The only file it reads is its own copy of those rules
+  // (src/vendor/ezquill), a fixed path inside this package that no caller
+  // can name. No shell, no caller-controlled path.
+  'check_style',
 ]);
 
 export const isRemoteSafe = (name) => REMOTE_SAFE.has(name);

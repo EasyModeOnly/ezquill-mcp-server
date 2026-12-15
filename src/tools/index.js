@@ -12,6 +12,7 @@ import { tools as worlds } from './worlds.js';
 import { tools as timeline } from './timeline.js';
 import { tools as production } from './production.js';
 import { tools as feedback } from './feedback.js';
+import { tools as style } from './style.js';
 import { tools as journal } from './journal.js';
 import { tools as reader } from './reader.js';
 import { tools as storyThreads } from './story-threads.js';
@@ -47,6 +48,9 @@ export const TOOLS = [
   // prompt for the next one (ezquill epic #38).
   ...production,
   ...feedback,
+  // The style check's notes (ezquill E:96, T:1166): notes on the prose, like
+  // the collaborators' comments beside them, and never edits.
+  ...style,
   // A campaign's Journal (ezquill T:994): what the players were told, as the
   // DM sees it.
   ...journal,

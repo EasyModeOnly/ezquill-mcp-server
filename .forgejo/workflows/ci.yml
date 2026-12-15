@@ -30,6 +30,13 @@ jobs:
 
       - run: npm test
 
+      # The style check's rules are a byte-for-byte copy of ezQuill's
+      # (src/vendor/ezquill, DEC:350). This run cannot read ezQuill (both repos
+      # are private on Forgejo and no cross-repo token exists), so it checks
+      # only that nobody edited the copy by hand. Whether it is BEHIND ezQuill's
+      # main is checked locally: node scripts/check-style-copy.mjs (T:1166).
+      - run: node scripts/check-style-copy.mjs --offline
+
       # The image is part of the deliverable, so a Dockerfile that no longer
       # builds should fail here rather than at deploy time.
       - run: docker build -t ezquill-mcp-server:ci .

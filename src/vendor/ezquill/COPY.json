@@ -1,0 +1,38 @@
+{
+  "note": "Written by scripts/check-style-copy.mjs --fix. Do not edit this directory by hand: change ezQuill, then re-copy.",
+  "source": "EasyModeOnly/ezquill",
+  "commit": "3c6b4e463a6908f3454ccf195480663674e2ce61",
+  "entry": [
+    "components/editor/style-check/adapter.ts"
+  ],
+  "files": {
+    "components/editor/style-check/adapter.ts": "d0d9dbbf271d1c50662e3e3099223864df61fac09cd9806561f4fe241c6c9d0c",
+    "lib/editor/ai-text.ts": "f544aef856b820c456fd82fb3d041292e4845b04c831bd4e4fb46406a2b809df",
+    "lib/editor/plain-text.ts": "4299c107fc57adf55162dde744fc747b4c592e75657a31ad2af4e11a38e4ebd5",
+    "lib/editor/screenplay.ts": "c3e6392de72ad381120b21734c6c3439364320d48be6c4f54966ddb0695972d4",
+    "lib/style-check/adverbs.ts": "abf63da039769f0d43b56a185e53e6b3a9f93f08236b77c9dc7afa010d391e9b",
+    "lib/style-check/blocks.ts": "2f45ba3cba9992e4a3b0cc02a69274494611c255fca4aeed9bd80a4916560817",
+    "lib/style-check/data/words.json": "1530dc3115b013301d8ba5271383831566cc9281ff3037945938bbbb768755fb",
+    "lib/style-check/defaults.ts": "c8794de67591e89712e62c85f6acebeec241fc11468cb06698e6d81646096ac3",
+    "lib/style-check/dictionary.ts": "55c1b2a0492ff222d2d9a77791d402ce1d65b05cb64610e217e01c830774d8b4",
+    "lib/style-check/engine.ts": "a9e4ca18e88bad252cd216a1a0c5a284ef58d924d0fed997a5c7fbe83a814214",
+    "lib/style-check/finding-id.ts": "71cd9223b66d1bae91bc07b80dc0676c545aab747a96ff2109275122e6fa8d84",
+    "lib/style-check/index.ts": "38e7e687d3e18985123943fd634d14c547bb4075751209e4d2e4ae8feb932044",
+    "lib/style-check/match.ts": "a9cc826e4debfe96ac2d92fee68639a0df8fbeb095fdcdacfb0f743b020ae09a",
+    "lib/style-check/quotes.ts": "4f80a573a194e22e9283b0c2953869214a2106915a40f88fab4783950187a1b6",
+    "lib/style-check/registry.ts": "c974f843d825eb79f5c34809b51e4c39e1a863afdde0852e0693243dfed30c3e",
+    "lib/style-check/rules/dictionary-opening.ts": "78c4ba751ca4d983b68cb35bed29867fa8cf086429385f19d9a183c3d062bd13",
+    "lib/style-check/rules/dummy-subject.ts": "ecf2651d1f0bf489a3c71596836ed9c5ffbef0464b1fdf9c7149c264b8013852",
+    "lib/style-check/rules/filler-preamble.ts": "5451d4a7d332b3e69b5941c1396c616b4a0ac0978706a141441b794160c84133",
+    "lib/style-check/rules/hedge.ts": "82b96cbd19c0ececf3f103e5547dcb6196ef4c8e282bdf358690e551900bcbe0",
+    "lib/style-check/rules/opening-adverb.ts": "921cb0205f370ca43a29558dc34eba38c831e8fb5e5276e634c925407e07f42b",
+    "lib/style-check/rules/repeated-opener.ts": "e5a4140628ad30e9392a9a2793ee64389f11859bc07aabcbd3333ea95b431475",
+    "lib/style-check/rules/vague-attribution.ts": "6a9d08126c8269248140da0f5ab4f1383861d7b26bde09796d29e7ba96c74640",
+    "lib/style-check/rules/weak-verb-adverb.ts": "79713425e10e7bb77d5b619eae422a31b799ccf8646726c7f66e32b5b7d30938",
+    "lib/style-check/rules/your-phrases.ts": "3357c6c44d52b4fbb56bcdf206f193c5a4d7643c25867d7b581f9e032c941d38",
+    "lib/style-check/sentences.ts": "64eba5b44d29f1f93f65082d58f8fc3c4507b894ff48eeb13871dbaa343e0099",
+    "lib/types/core/node-types.ts": "c2fad95f89631967616e57197413b5f31a415ec33e833976f8d761b4951a3d14",
+    "lib/types/core/project-types.ts": "3f1e2645183d2071b659a9c7c63d6e60d40d13f2d52b30daaffb5d4e490b2a8c",
+    "lib/types/core/writing-types.ts": "0802801880ea5d34fb60a5431bc44739a8d712a41b7ca64b29328b02c565b700"
+  }
+}
