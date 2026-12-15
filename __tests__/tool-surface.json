@@ -18,6 +18,12 @@
         "includeDelete"
       ]
     },
+    "check_style": {
+      "params": [
+        "nodeId",
+        "projectId"
+      ]
+    },
     "compile_prompt": {
       "params": [
         "nodeId",
