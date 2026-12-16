@@ -1,6 +1,6 @@
 {
   "name": "@ezquill/mcp-server",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "MCP server for ezQuill — read a writer's manuscript, story world and timeline from an AI agent.",
   "type": "module",
   "license": "Apache-2.0",
